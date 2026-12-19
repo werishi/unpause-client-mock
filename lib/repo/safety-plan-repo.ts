@@ -16,6 +16,8 @@
  * steps in `data/safety-plan.json` must not change: reordering or inserting a
  * step would silently move every user's entries onto the wrong step. Adding or
  * reordering steps needs a store migration of `safetyEntries` first.
+ * `tests/safety-plan.test.ts` fails when the step list changes; see that
+ * case's message for what to do first.
  */
 
 import safetyPlanData from "@/data/safety-plan.json";

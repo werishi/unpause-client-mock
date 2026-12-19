@@ -8,8 +8,9 @@
  *
  * mergeSafetyPlan runs against a small local seed fixture rather than the real
  * data/safety-plan.json, so a copy edit in the seed cannot break these tests.
- * One case does read the real seed through getSafetyPlan, only to pin its step
- * count to SAFETY_STEP_COUNT.
+ * One case does read the real seed through getSafetyPlan, to pin the ordered
+ * list of step titles, because the user's entries, the editor hints and the
+ * crisis block find steps by position.
  *
  * isSafetySetupDay starts from base(), where every condition holds, and each
  * case flips exactly one field, so a failing case names the condition it broke.
@@ -182,10 +183,25 @@ describe('mergeSafetyPlan', () => {
     }
   })
 
-  it('keeps the real seed at SAFETY_STEP_COUNT steps', () => {
-    // User entries are stored by step index, so a seed with a different step
-    // count would move every user's entries onto the wrong step.
-    expect(getSafetyPlan().length).toBe(SAFETY_STEP_COUNT)
+  it('keeps the real seed step titles in order', () => {
+    // The only case bound to the real seed: entries, hints and the crisis block
+    // find steps by position, so a failure here means the step list changed.
+    const expectedTitles = [
+      'Warning Signs',
+      'Internal Coping Strategies',
+      'People and Settings That Provide Distraction',
+      'People I Can Ask for Help',
+      'Professionals and Crisis Services I Can Contact',
+      'Making My Environment Safer',
+    ]
+    const message =
+      "The safety-plan step list changed. A person's own lines (safetyEntries), " +
+      'the editor hints (SAFETY_EDIT.hints) and the crisis block (CRISIS_STEP_INDICES) ' +
+      'find steps by position. If you only reworded a title, update this list. ' +
+      'If you added, removed or reordered a step, first key those three by step as ' +
+      'designed in ticket:unpause/key-safety-plan-entries-by-step-instead-by-position, ' +
+      'Section 2.3, then update this list.'
+    expect(getSafetyPlan().map((step) => step.title), message).toEqual(expectedTitles)
   })
 })
 
