@@ -21,10 +21,7 @@
  */
 
 import { useId, useState } from "react";
-
-/** Verbatim copy of `components/LoginPicker.tsx` FOCUS_RING, which that file does not export. */
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-gray-900";
+import { FOCUS_RING } from "@/lib/ui-classes";
 
 const PANEL_LAYOUT = "flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-12";
 

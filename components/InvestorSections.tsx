@@ -1,4 +1,5 @@
 import { INVESTOR } from "@/lib/copy";
+import { FOCUS_RING } from "@/lib/ui-classes";
 
 /**
  * Investor page, sections 7 to 11, plus the class constants and the placeholder box shared with
@@ -11,10 +12,6 @@ import { INVESTOR } from "@/lib/copy";
  * it through padding alone. That keeps one DOM with no inner wrapper per section, and long text is
  * held to a readable measure by its own `max-w-*` rather than by the column.
  */
-
-/** Copied verbatim from `components/LoginPicker.tsx`, so focus looks the same across pages. */
-export const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-gray-900";
 
 /** Copied verbatim from `components/LoginPicker.tsx`. */
 export const MUTED = "text-gray-500 dark:text-gray-400";

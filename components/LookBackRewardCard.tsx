@@ -26,13 +26,8 @@ import { useState } from "react";
 import { useUserData } from "@/lib/store/user-store";
 import { FIRST_REWARD_AT } from "@/lib/domain/look-back";
 import { LOOK_BACK } from "@/lib/copy";
+import { FOCUS_OUTLINE as focusRing, BUTTON_PRIMARY as btnPrimary, BUTTON_SECONDARY as btnSecondary } from "@/lib/ui-classes";
 
-// Copied verbatim from app/look-back/page.tsx. Duplicated rather than shared because
-// every page in this repo holds its class strings page-locally.
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-const btnPrimary = `inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-medium text-white hover:bg-indigo-700 ${focusRing}`;
-const btnSecondary = `inline-flex min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 ${focusRing}`;
 const linkButton = `self-start min-h-11 rounded-md text-sm font-medium text-indigo-700 underline-offset-4 hover:underline dark:text-indigo-300 ${focusRing}`;
 const sectionTitle = "text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100";
 const eyebrow = "text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300";

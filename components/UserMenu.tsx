@@ -32,10 +32,7 @@ import { LOGIN, SHELL } from "@/lib/copy";
 import { shouldShowUserMenu, userInitial, userMenuName } from "@/lib/domain/user-menu";
 import { getPersonas } from "@/lib/repo/persona-repo";
 import { useUserData } from "@/lib/store/user-store";
-
-/** Verbatim copy of the focus ring in components/LoginPicker.tsx, which does not export it. */
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-gray-900";
+import { FOCUS_RING } from "@/lib/ui-classes";
 
 /** Header user menu; renders nothing until the store has hydrated and someone is signed in. */
 export default function UserMenu() {

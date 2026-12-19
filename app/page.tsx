@@ -10,7 +10,6 @@ import {
   CARD,
   CARD_HOVER,
   ContactSection,
-  FOCUS_RING,
   H2,
   H3,
   LEAD,
@@ -24,6 +23,7 @@ import {
   StatusSection,
   TeamSection,
 } from "@/components/InvestorSections";
+import { FOCUS_RING } from "@/lib/ui-classes";
 
 /**
  * The page's title and description come from the copy file, so the wording lives next to every

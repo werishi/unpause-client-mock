@@ -27,10 +27,7 @@
 import Link from "next/link";
 import FooterMoreDisclosure from "@/components/FooterMoreDisclosure";
 import { LOGIN, SHELL } from "@/lib/copy";
-
-/** Verbatim copy of `components/LoginPicker.tsx` FOCUS_RING, which that file does not export. */
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-gray-900";
+import { FOCUS_RING } from "@/lib/ui-classes";
 
 /** Muted underlined text link; the focus ring is appended at each use. */
 const TEXT_LINK = "text-sm text-gray-500 underline underline-offset-2 dark:text-gray-400";

@@ -12,9 +12,7 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 
 import { BACK_FALLBACK_HREF, shouldGoBack } from "@/lib/domain/back-navigation";
-
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+import { FOCUS_OUTLINE_INSET as focusRing } from "@/lib/ui-classes";
 
 /**
  * Back link at the top of a legal page. The caller passes the translated label; this

@@ -33,6 +33,7 @@ import { weekDates } from "@/lib/domain/planner";
 import { normaliseSafetyEntries, isSafetySetupDay } from "@/lib/domain/safety-plan";
 import ActivityCard from "@/components/ActivityCard";
 import type { PlanItem, SharedPlanItem, HomeworkPlanItem, EnergyLevel } from "@/lib/domain/types";
+import { FOCUS_OUTLINE as focusRing, BUTTON_PRIMARY as btnPrimary, BUTTON_SECONDARY as btnSecondary } from "@/lib/ui-classes";
 
 // Module-level: both functions are synchronous in-memory reads that return the
 // same array reference on every call. Loading at module level avoids recreating
@@ -41,10 +42,6 @@ const activities = getActivities();
 const values = getValues();
 
 // Shared class strings (presentation only) — keep the page's markup readable.
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-const btnPrimary = `inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-medium text-white hover:bg-indigo-700 ${focusRing}`;
-const btnSecondary = `inline-flex min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 ${focusRing}`;
 const offerCard =
   "flex flex-col gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50";
 const offerTitle = "font-medium text-gray-900 dark:text-gray-100";

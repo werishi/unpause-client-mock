@@ -9,9 +9,7 @@
 import BackLink from "@/components/BackLink";
 import SafetyPlanLink from "@/components/SafetyPlanLink";
 import { PRIVACY } from "@/lib/copy";
-
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+import { FOCUS_OUTLINE_INSET as focusRing } from "@/lib/ui-classes";
 
 const linkClass = `underline underline-offset-2 ${focusRing}`;
 

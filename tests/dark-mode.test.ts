@@ -7,6 +7,10 @@ import * as path from 'path'
  * string literal against three static rules. Nothing in tests/ renders a component (node
  * environment, no jsdom), so without this file contrast and pairing can be checked only by eye.
  *
+ * One .ts file, lib/ui-classes.ts, is scanned as well, because it holds the shared button and
+ * focus class strings that used to live in the scanned .tsx files. Other lib/ files stay out:
+ * they hold copy and logic, not class strings, and these rules were never written for them.
+ *
  * Rule 1: no undefined token classes. bg-primary, text-primary, text-primary-foreground,
  *   text-foreground, text-muted-foreground, bg-muted, ring-primary and rounded-radius-* generate
  *   no CSS, because app/globals.css has no @theme block. Matched as whole tokens, with or
@@ -93,7 +97,12 @@ function collectTsx(dir: string): string[] {
   return found
 }
 
-const files = [...collectTsx(path.join(ROOT, 'app')), ...collectTsx(path.join(ROOT, 'components'))]
+const files = [
+  ...collectTsx(path.join(ROOT, 'app')),
+  ...collectTsx(path.join(ROOT, 'components')),
+  // The one scanned .ts file; see the header paragraph on lib/ui-classes.ts.
+  path.join(ROOT, 'lib', 'ui-classes.ts'),
+]
 const sources = files.map((file) => ({
   rel: path.relative(ROOT, file).replace(/\\/g, '/'),
   literals: extractLiterals(fs.readFileSync(file, 'utf8')),
@@ -120,6 +129,7 @@ describe('dark mode guard', () => {
     const rels = sources.map((s) => s.rel)
     expect(rels).toContain('components/AppShell.tsx')
     expect(rels).toContain('app/layout.tsx')
+    expect(rels).toContain('lib/ui-classes.ts')
   })
 
   it('rule 1: uses no token class, because globals.css has no @theme to generate it', () => {

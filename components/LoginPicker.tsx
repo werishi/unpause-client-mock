@@ -31,9 +31,7 @@ import { getCharacterCards } from "@/lib/repo/persona-repo";
 import { useFlow } from "@/lib/store/flow-store";
 import { useGate } from "@/lib/store/use-gate";
 import { useUserData } from "@/lib/store/user-store";
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-gray-900";
+import { FOCUS_RING } from "@/lib/ui-classes";
 
 const CARD_BASE =
   "w-full min-h-11 rounded-xl border border-gray-200 bg-white p-4 text-left dark:border-gray-700 dark:bg-gray-900";
