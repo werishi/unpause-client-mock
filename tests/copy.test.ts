@@ -5,29 +5,20 @@
  * (defined in ./banned-words). Catches shaming, diagnostic, or habit-claim
  * wording before it ships. Pure unit test — no React, no Next, no network.
  *
+ * The scanned groups come from the module namespace (`import * as copyModule`),
+ * so a new export of lib/copy.ts is scanned without editing this file, and an
+ * export that is not a string, array or plain object fails the shape guard.
+ *
  * Environment: Vitest node (no DOM, no browser globals needed).
  */
 import { describe, it, expect } from 'vitest'
 import { BANNED_WORDS } from './banned-words'
+import * as copyModule from '../lib/copy'
 import {
   SHELL,
-  SAFETY_PLAN_LINK,
-  MOOD_RATING,
   SAFETY_PAGE,
   SAFETY_EDIT,
-  DONE_SCREEN,
-  START_SCREEN,
-  MOOD_BEFORE_PAGE,
-  MOOD_AFTER_PAGE,
-  NOT_FOUND_PAGE,
-  CHECK_IN,
-  TASK_SCREEN,
-  TABS,
-  FLOW,
   TODAY,
-  WELCOME,
-  ONBOARDING,
-  ABOUT,
   DEMO,
   BANNER,
   WELCOME_BACK,
@@ -35,10 +26,7 @@ import {
   YOU,
   LOOK_BACK,
   DIGEST,
-  SWAP,
   MEDIA_BUDGET,
-  CONNECTION,
-  BUDDY,
   THERAPIST,
   LOGIN,
   PRIVACY,
@@ -63,19 +51,41 @@ function collectStrings(obj: unknown): string[] {
   return []
 }
 
+/**
+ * Collects every string leaf of every export of a module namespace. Takes the
+ * namespace as a parameter so the fixture test can run the same code on a
+ * made-up namespace.
+ */
+function collectGroupStrings(ns: Record<string, unknown>): string[] {
+  return Object.values(ns).flatMap(collectStrings)
+}
+
+/**
+ * Returns the export names whose value is not a string, an array or a plain
+ * object. collectStrings scans a function, class or number as nothing, so this
+ * guard is what makes such an export visible by name instead of silently skipped.
+ */
+function findShapeViolations(ns: Record<string, unknown>): string[] {
+  return Object.entries(ns)
+    .filter(([, value]) => {
+      if (typeof value === 'string') return false
+      if (Array.isArray(value)) return false
+      if (value !== null && typeof value === 'object') {
+        const proto: unknown = Object.getPrototypeOf(value)
+        return !(proto === Object.prototype || proto === null)
+      }
+      return true
+    })
+    .map(([name]) => name)
+}
+
 describe('copy tone', () => {
   it('no copy key contains a banned word', () => {
-    const allExports: unknown[] = [
-      SHELL, SAFETY_PLAN_LINK, MOOD_RATING, SAFETY_PAGE, SAFETY_EDIT, DONE_SCREEN,
-      START_SCREEN, MOOD_BEFORE_PAGE, MOOD_AFTER_PAGE, NOT_FOUND_PAGE,
-      DIGEST, SWAP, MEDIA_BUDGET,
-      CHECK_IN, TASK_SCREEN, TABS, FLOW, TODAY, WELCOME, ONBOARDING,
-      ABOUT, DEMO, BANNER, WELCOME_BACK, PLAN, YOU, LOOK_BACK,
-      CONNECTION, BUDDY, THERAPIST,
-      LOGIN, PRIVACY, IMPRINT, INVESTOR,
-      STORAGE_NOTICE,
-    ]
-    const strings = allExports.flatMap(collectStrings)
+    const strings = collectGroupStrings(copyModule)
+
+    // A broken or mistyped namespace import would otherwise pass over zero strings.
+    expect(Object.keys(copyModule)).toEqual(expect.arrayContaining(['SHELL', 'SAFETY_EDIT']))
+    expect(strings.length).toBeGreaterThan(0)
 
     for (const s of strings) {
       for (const word of BANNED_WORDS) {
@@ -85,6 +95,25 @@ describe('copy tone', () => {
         ).toBe(false)
       }
     }
+  })
+
+  it('every export of lib/copy is a string, an array or a plain object', () => {
+    // Deliberately strict: lib/copy.ts is a leaf module of strings. A helper function
+    // there must move elsewhere or this guard must be narrowed on purpose.
+    const violations = findShapeViolations(copyModule)
+    expect(violations, `non-text exports in lib/copy.ts: ${violations.join(', ')}`).toEqual([])
+  })
+
+  it('the derived scan and the shape guard see an export that is not on any list', () => {
+    // Committed proof that a new group is scanned without a list edit and that a
+    // non-text export fails by name. Never add a PROBE export to lib/copy.ts.
+    const fixture: Record<string, unknown> = {
+      SHELL: copyModule.SHELL,
+      PROBE: { x: 'lazy' },
+      probe: () => undefined,
+    }
+    expect(collectGroupStrings(fixture)).toContain('lazy')
+    expect(findShapeViolations(fixture)).toEqual(['probe'])
   })
 })
 
