@@ -167,18 +167,36 @@ export function isFirstOfMonth(date: string): boolean {
 }
 
 /**
+ * The locale every printed date label passes to `toLocaleDateString`
+ * (`formatDayLabel` here, `eligibleDays` in `buddy.ts`, `weekdayName` in
+ * `buddy-today.ts`).
+ *
+ * It is fixed rather than left to the runtime so that labels do not follow
+ * the browser's locale: the mockup's text is English-only, and a German
+ * browser would otherwise print "20. Okt. 2026" or "Mo" next to English copy.
+ *
+ * This is not the document language. That is the `<html lang>` attribute in
+ * `app/layout.tsx`, which must be changed separately.
+ *
+ * Two label sites take no locale at all and are English by hand, so changing
+ * this constant does not reach them: `MONTH_NAMES` in `app/look-back/page.tsx`
+ * and `WEEKDAY_INITIALS` in `components/WeekStrip.tsx`. Whoever later changes
+ * the app's language has to change those two as well.
+ */
+export const DATE_LABEL_LOCALE = "en-GB";
+
+/**
  * Formats a "YYYY-MM-DD" string as a short display label, e.g. "20 Oct 2026".
  *
- * This is the app's single date formatter for printed dates (therapist hub,
- * share preview). It builds the date with the local-time constructor, as
+ * This is the formatter for full printed dates (therapist hub, share
+ * preview). It builds the date with the local-time constructor, as
  * `isMonday` does, because `new Date(iso).toLocaleDateString()` parses at UTC
  * midnight and shows the previous day in any timezone west of UTC.
- * The locale is fixed to "en-GB" so the label does not follow the browser
- * locale; the mockup's copy is English-only.
+ * The locale comes from `DATE_LABEL_LOCALE` above.
  */
 export function formatDayLabel(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
+  return new Date(year, month - 1, day).toLocaleDateString(DATE_LABEL_LOCALE, {
     day: "numeric",
     month: "short",
     year: "numeric",

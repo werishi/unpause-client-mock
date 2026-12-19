@@ -14,7 +14,7 @@
  * when this one was built; a new file could not collide with that edit.
  */
 
-import { localDateString } from "./day";
+import { DATE_LABEL_LOCALE, localDateString } from "./day";
 
 /**
  * Returns the shared activities whose date is today or later, in input order.
@@ -46,5 +46,5 @@ export function upcomingSharedActivities<T extends { date: string }>(
  */
 export function weekdayName(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long" });
+  return new Date(y, m - 1, d).toLocaleDateString(DATE_LABEL_LOCALE, { weekday: "long" });
 }
