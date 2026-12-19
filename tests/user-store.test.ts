@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hydrate, buildInitialState } from '@/lib/store/store-state'
+import { hydrate, buildInitialState, STORAGE_KEY } from '@/lib/store/store-state'
 import { coreReducers, CORE_DEFAULTS, corePersonaState } from '@/lib/store/core-slice'
 import { planReducers, PLAN_DEFAULTS } from '@/lib/store/plan-slice'
 import {
@@ -419,5 +419,18 @@ describe('coreReducers', () => {
     expect(result.checkIns[0].date).toBe(today)
     expect(result.todayPlan).not.toBeNull()
     expect(result.todayPlan!.date).toBe(today)
+  })
+})
+
+describe('STORAGE_KEY', () => {
+  it('stays unpause.demo.v2 so every demo user keeps their stored entry', () => {
+    const message =
+      "The storage key changed. A new key means every demo user's saved plan, history and " +
+      'safety-plan lines are no longer read and are deleted. If the stored shape must change, ' +
+      'keep this key and add a format version and an upgrade step as designed in ' +
+      'ticket:unpause/versioned-stored-data-format-so-format-change-keeps-user-s, Section 2.3. ' +
+      'Change this value only if a reset of every demo user is intended, and say so in the ' +
+      'ticket that does it.'
+    expect(STORAGE_KEY, message).toBe('unpause.demo.v2')
   })
 })

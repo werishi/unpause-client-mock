@@ -47,16 +47,12 @@ import {
 } from "./sharing-slice";
 import type { HomeworkItem } from "./sharing-slice";
 import type { ShareType } from "@/lib/domain/sharing";
-import { buildInitialState, hydrate, SET_ASIDE_STORAGE_KEY } from "./store-state";
+import { buildInitialState, hydrate, SET_ASIDE_STORAGE_KEY, STORAGE_KEY } from "./store-state";
 import type { UserDataState } from "./store-state";
 
 // Re-exported so page importers reach it from the same path as the store hooks.
 // No runtime code added; no circular import — plan-slice does not import from here.
 export type { ActivityOverridePatch } from "./plan-slice";
-
-// ─── Storage key ─────────────────────────────────────────────────────────────
-
-const STORAGE_KEY = "unpause.demo.v2";
 
 // ─── Persist helper ───────────────────────────────────────────────────────────
 

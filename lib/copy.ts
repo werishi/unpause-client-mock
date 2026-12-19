@@ -1237,7 +1237,7 @@ export const PRIVACY = {
   storageColumnPurpose: "What it holds",
   /**
    * Storage table rows. The key texts must equal `STORAGE_KEY` in
-   * lib/store/user-store.tsx, `GATE_STORAGE_KEY` in lib/store/gate-store.ts and
+   * lib/store/store-state.ts, `GATE_STORAGE_KEY` in lib/store/gate-store.ts and
    * `SET_ASIDE_STORAGE_KEY` in lib/store/store-state.ts (the kept copy of an
    * unreadable demo state, written only when loading it failed);
    * they are literals because this file is a leaf module (tests/copy.test.ts checks them).

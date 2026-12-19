@@ -47,7 +47,7 @@ import {
   STORAGE_NOTICE,
 } from '../lib/copy'
 import { GATE_STORAGE_KEY } from '../lib/store/gate-store'
-import { SET_ASIDE_STORAGE_KEY } from '../lib/store/store-state'
+import { SET_ASIDE_STORAGE_KEY, STORAGE_KEY } from '../lib/store/store-state'
 import { SHARE_TYPES } from '../lib/domain/sharing'
 
 /**
@@ -307,11 +307,9 @@ describe("LOGIN, PRIVACY and IMPRINT copy", () => {
   });
 
   it("lists exactly the three localStorage keys the store and the gate write", () => {
-    // Literal "unpause.demo.v2" because STORAGE_KEY in lib/store/user-store.tsx is
-    // not exported; GATE_STORAGE_KEY and SET_ASIDE_STORAGE_KEY are.
     expect(PRIVACY.storageRows).toHaveLength(3);
     expect(PRIVACY.storageRows.some((r) => r.key === GATE_STORAGE_KEY)).toBe(true);
-    expect(PRIVACY.storageRows.some((r) => r.key === "unpause.demo.v2")).toBe(true);
+    expect(PRIVACY.storageRows.some((r) => r.key === STORAGE_KEY)).toBe(true);
     expect(PRIVACY.storageRows.some((r) => r.key === SET_ASIDE_STORAGE_KEY)).toBe(true);
     expect(PRIVACY.storageIntro).toContain("three");
   });

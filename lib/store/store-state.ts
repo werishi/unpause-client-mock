@@ -30,6 +30,16 @@ import { daysBetween } from '@/lib/domain/day';
 // ---------------------------------------------------------------------------
 
 /**
+ * localStorage key under which the whole demo state (`UserDataState`) is persisted. This key is
+ * frozen: a structural change of the stored entry must keep it and add a format version and an
+ * upgrade step instead, as designed in
+ * `ticket:unpause/versioned-stored-data-format-so-format-change-keeps-user-s`, Section 2.3.
+ * Bumping the key makes the app stop reading every demo user's own entries (saved plan, history,
+ * safety-plan lines) and deletes them; tests/user-store.test.ts pins the value for that reason.
+ */
+export const STORAGE_KEY = "unpause.demo.v2";
+
+/**
  * The complete persisted blob stored under `STORAGE_KEY`. Defined as an intersection of every
  * active slice's state type so that TypeScript enforces all fields are present in the context
  * value and in `buildInitialState()`.
