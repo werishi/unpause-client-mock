@@ -19,7 +19,7 @@ import {
   reduceMarkDigestBannerShown,
 } from '@/lib/store/banner-slice'
 import { SHARED_ACTIVITY_IDS, HOMEWORK_TEMPLATE_ID } from '@/lib/domain/buddy'
-import { addDays } from '@/lib/domain/planner'
+import { addDays } from '@/lib/domain/day'
 
 const today = '2026-10-18'
 

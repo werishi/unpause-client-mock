@@ -2,9 +2,7 @@
  * Day planner for Unpause — lib/domain/planner.ts
  *
  * Exports:
- *   addDays             — ISO date arithmetic, exported so callers can resolve
- *                         LogEntry.dayOffset to ISO dates before building PlanInput.log.
- *   planDay             — Produces a DayPlan for today; implements rules P1–P12
+ *   planDay            — Produces a DayPlan for today; implements rules P1–P12
  *                         (concept Section 2.6, lines 310–381).
  *   suggestNextTemplate — Returns template.nextTemplateId when the user has met
  *                         the weekly engagement threshold for 3 consecutive full weeks.
@@ -14,6 +12,7 @@
  */
 
 import { isRatedDone, wasFollowedByBetterMood } from './mood';
+import { addDays } from './day';
 import { HOMEWORK_TEMPLATE_ID, SHARED_TEMPLATE_ID } from './buddy';
 import type {
   Activity,
@@ -41,9 +40,10 @@ type RawLogEntry = { templateId: string; dayOffset: number; date?: string };
 // ─── Module-private helpers ───────────────────────────────────────────────────
 
 /**
- * Parses "YYYY-MM-DD" to UTC milliseconds. All date parsing in this module flows
- * through this single site so the no-browser-timezone-shift invariant (P1) is
- * enforced centrally — never use `new Date(isoString)` directly.
+ * Parses "YYYY-MM-DD" to UTC milliseconds for the two weekday reads in this
+ * module (`weekStart` and the weekday index in planDay). Day arithmetic goes
+ * through `addDays` in `./day`. Never use `new Date(isoString)` directly: it
+ * would shift the day by the browser's timezone and break invariant P1.
  */
 function parseUTC(iso: string): number {
   const parts = iso.split('-');
@@ -69,22 +69,6 @@ function fitsEnergy(userEnergy: EnergyLevel, required: EnergyLevel): boolean {
 }
 
 // ─── Exported helpers ─────────────────────────────────────────────────────────
-
-/**
- * Adds `n` calendar days to `iso` ("YYYY-MM-DD") using Date.UTC arithmetic and
- * returns the result as "YYYY-MM-DD". Exported because callers resolve
- * LogEntry.dayOffset to ISO dates before building PlanInput.log:
- *   `{ ...entry, date: addDays(today, entry.dayOffset) }`
- * Using this single site keeps timezone-safe arithmetic centralised (P1).
- */
-export function addDays(iso: string, n: number): string {
-  const ms = parseUTC(iso) + n * 86_400_000;
-  const dt = new Date(ms);
-  const y = dt.getUTCFullYear();
-  const mo = String(dt.getUTCMonth() + 1).padStart(2, '0');
-  const dy = String(dt.getUTCDate()).padStart(2, '0');
-  return `${y}-${mo}-${dy}`;
-}
 
 /**
  * Returns the seven ISO date strings (Monday–Sunday) of the calendar week

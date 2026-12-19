@@ -22,8 +22,7 @@
 import React, { createContext, useContext, useState, useSyncExternalStore } from "react";
 import type { LogEntry, CheckIn, EnergyLevel, DayPlan } from "@/lib/domain/types";
 import { getPersonas, getPersonaSeed, getPersonaMediaSeed } from "@/lib/repo/persona-repo";
-import { addDays } from "@/lib/domain/planner";
-import { localDateString, isWelcomeBackDue, latestDate } from "@/lib/domain/day";
+import { addDays, localDateString, isWelcomeBackDue, latestDate } from "@/lib/domain/day";
 import { WELCOME_BACK_GAP_DAYS, coreReducers } from "./core-slice";
 import { planReducers } from "./plan-slice";
 import type { ActivityOverridePatch } from "./plan-slice";

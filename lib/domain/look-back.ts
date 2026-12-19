@@ -17,6 +17,7 @@
 
 import type { Activity, ActivityCategory, LogEntry } from './types';
 import { weekDates } from './planner';
+import { addDays } from './day';
 
 // ─── Public constants ─────────────────────────────────────────────────────────
 
@@ -75,26 +76,6 @@ const PATTERN_MIN_WEEKS = 2;
 const PATTERN_MIN_SHARE = 1 / 3;
 /** Maximum qualifying categories returned; ranks 0 and 1. */
 const PATTERN_MAX_SHOWN = 2;
-
-// ─── Module-private helpers ───────────────────────────────────────────────────
-
-/**
- * Returns a YYYY-MM-DD string that is `n` days after (positive) or before
- * (negative) the given date string, using the local-time constructor to avoid
- * the UTC-midnight trap documented in day.ts.
- *
- * A private copy of planner's module-private `addDays` is kept here rather than
- * importing a module-private symbol from a sibling; the two implementations are
- * equivalent by design.
- */
-function addDays(date: string, n: number): string {
-  const [y, mo, d] = date.split('-').map(Number);
-  const dt = new Date(y, mo - 1, d + n);
-  const yr = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const dy = String(dt.getDate()).padStart(2, '0');
-  return `${yr}-${m}-${dy}`;
-}
 
 // ─── Aggregate functions ──────────────────────────────────────────────────────
 

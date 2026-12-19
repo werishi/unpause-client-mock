@@ -19,7 +19,7 @@
 import type { SwapEntry } from '../repo/swap-repo';
 import type { Activity, EnergyLevel } from './types';
 import { isEnergyCompatible } from './energy';
-import { localDateString } from './day';
+import { dayNumber, localDateString } from './day';
 
 /**
  * Returns the part of day for the given moment using local clock hours.
@@ -94,10 +94,6 @@ export function pickSwap(
   }
 
   // Step 6: pick by day rotation — same calendar day → same offer
-  const dateStr = localDateString(now);
-  const [yearStr, monthStr, dayStr] = dateStr.split('-');
-  const dayNum = Math.floor(
-    Date.UTC(Number(yearStr), Number(monthStr) - 1, Number(dayStr)) / 86_400_000
-  );
+  const dayNum = dayNumber(localDateString(now));
   return remaining[dayNum % remaining.length].activityId;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { planDay, suggestNextTemplate, addDays, weekDates, weekOffers } from '../lib/domain/planner'
+import { planDay, suggestNextTemplate, weekDates, weekOffers } from '../lib/domain/planner'
 import { SHARED_TEMPLATE_ID, SHARED_ACTIVITY_IDS, HOMEWORK_TEMPLATE_ID } from '../lib/domain/buddy'
 import type { PlanInput, Activity, TemplateItem, LogEntry, Template } from '../lib/domain/types'
 
@@ -69,12 +69,6 @@ function basePlanInput(overrides: Partial<PlanInput> = {}): PlanInput {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('planner', () => {
-  it('addDays — UTC safety across DST boundary', () => {
-    // 2024-03-10 crosses the US spring-forward DST boundary. A wall-clock
-    // implementation would lose the "missing hour" and return '2024-03-10'.
-    expect(addDays('2024-03-10', 1)).toBe('2024-03-11')
-  })
-
   it('P2 — low energy returns exactly one item with leadWithTwoMinute=true', () => {
     const acts = ['a', 'b', 'c'].map((id) =>
       makeActivity({ id: `act-${id}`, energyRequired: 'low' })

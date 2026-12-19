@@ -18,7 +18,7 @@ import checkInsJson from "@/data/persona-checkins.json";
 import personaLogJson from "@/data/persona-log.json";
 import personaMediaJson from "@/data/persona-media.json";
 import type { Persona, CharacterCard, LogEntry, CheckIn, EnergyLevel } from "../domain/types";
-import { addDays } from "../domain/planner";
+import { addDays } from "../domain/day";
 
 /** Raw shape of a row in `data/persona-checkins.json`. */
 type RawCheckIn = {

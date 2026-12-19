@@ -7,6 +7,9 @@ import {
   isMonday,
   isFirstOfMonth,
   formatDayLabel,
+  addDays,
+  dayNumber,
+  recentDays,
 } from "../lib/domain/day";
 
 describe("daysBetween", () => {
@@ -110,5 +113,96 @@ describe("formatDayLabel", () => {
 
   it("formats a single-digit day without padding (2026-01-05 -> 5 Jan 2026)", () => {
     expect(formatDayLabel("2026-01-05")).toBe("5 Jan 2026");
+  });
+});
+
+describe("addDays", () => {
+  it("crosses a month boundary forward (2026-01-31 + 1)", () => {
+    expect(addDays("2026-01-31", 1)).toBe("2026-02-01");
+  });
+
+  it("crosses a year boundary forward (2025-12-31 + 1)", () => {
+    expect(addDays("2025-12-31", 1)).toBe("2026-01-01");
+  });
+
+  it("crosses a year boundary backward (2026-01-01 - 1)", () => {
+    expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
+  });
+
+  it("reaches the leap day in a leap year (2024-02-28 + 1)", () => {
+    expect(addDays("2024-02-28", 1)).toBe("2024-02-29");
+  });
+
+  it("leaves the leap day for March (2024-02-29 + 1)", () => {
+    expect(addDays("2024-02-29", 1)).toBe("2024-03-01");
+  });
+
+  it("skips from 28 February to March in a non-leap year (2025-02-28 + 1)", () => {
+    expect(addDays("2025-02-28", 1)).toBe("2025-03-01");
+  });
+
+  it("returns the same date for offset 0", () => {
+    expect(addDays("2026-06-15", 0)).toBe("2026-06-15");
+  });
+
+  it("is unaffected by the 2026 European spring-forward date (2026-03-29)", () => {
+    expect(addDays("2026-03-29", 1)).toBe("2026-03-30");
+    expect(addDays("2026-03-29", -1)).toBe("2026-03-28");
+  });
+
+  it("is unaffected by the 2026 European fall-back date (2026-10-25)", () => {
+    expect(addDays("2026-10-25", 1)).toBe("2026-10-26");
+    expect(addDays("2026-10-25", -1)).toBe("2026-10-24");
+  });
+
+  // Copied, not moved, from tests/planner.test.ts while planner.ts still
+  // exports its own addDays.
+  it("UTC safety across DST boundary", () => {
+    // 2024-03-10 crosses the US spring-forward DST boundary. A wall-clock
+    // implementation would lose the "missing hour" and return '2024-03-10'.
+    expect(addDays("2024-03-10", 1)).toBe("2024-03-11");
+  });
+});
+
+describe("dayNumber", () => {
+  it("returns 0 for the epoch day 1970-01-01", () => {
+    expect(dayNumber("1970-01-01")).toBe(0);
+  });
+
+  it("returns 20089 for 2025-01-01", () => {
+    expect(dayNumber("2025-01-01")).toBe(20089);
+  });
+
+  it.each([
+    "2026-01-31",
+    "2025-12-31",
+    "2024-02-28",
+    "2024-02-29",
+    "2026-03-29",
+    "2026-10-25",
+  ])("advances by exactly 1 across addDays(%s, 1)", (d) => {
+    expect(dayNumber(addDays(d, 1))).toBe(dayNumber(d) + 1);
+  });
+});
+
+describe("recentDays", () => {
+  it("returns the last 7 days newest first, crossing into February", () => {
+    expect(recentDays("2026-03-02", 7)).toEqual([
+      "2026-03-02",
+      "2026-03-01",
+      "2026-02-28",
+      "2026-02-27",
+      "2026-02-26",
+      "2026-02-25",
+      "2026-02-24",
+    ]);
+  });
+
+  it("returns an empty array for count 0", () => {
+    expect(recentDays("2026-03-02", 0)).toEqual([]);
+  });
+
+  it("returns only today for count 1", () => {
+    expect(recentDays("2026-03-02", 1)).toEqual(["2026-03-02"]);
   });
 });

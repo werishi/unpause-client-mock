@@ -21,10 +21,10 @@ import type { SharedActivityItem } from "./buddy-slice";
 // must never import core-slice back — that would create an import cycle.
 import { pruneHomeworkItems, type HomeworkItem } from "./sharing-slice";
 import { getTemplatesForReasons } from "@/lib/repo/reason-repo";
-import { planDay, addDays } from "@/lib/domain/planner";
+import { planDay } from "@/lib/domain/planner";
 import { getTemplates, getTemplateItems } from "@/lib/repo/template-repo";
 import { getActivities } from "@/lib/repo/activity-repo";
-import { isWelcomeBackDue, latestDate } from "@/lib/domain/day";
+import { addDays, isWelcomeBackDue, latestDate } from "@/lib/domain/day";
 import type {
   LogEntry,
   CheckIn,

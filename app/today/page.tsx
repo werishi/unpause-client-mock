@@ -26,7 +26,7 @@ import { useFlow } from "@/lib/store/flow-store";
 import { getActivities } from "@/lib/repo/activity-repo";
 import { getValues } from "@/lib/repo/value-repo";
 import { BUDDY, CHECK_IN, TODAY, ONBOARDING } from "@/lib/copy";
-import { isMonday, isFirstOfMonth } from "@/lib/domain/day";
+import { isMonday, isFirstOfMonth, addDays } from "@/lib/domain/day";
 import { currentDigestSlot } from "@/lib/domain/digest";
 import { weekSummary, monthSummary } from "@/lib/domain/look-back";
 import { weekDates } from "@/lib/domain/planner";
@@ -181,12 +181,8 @@ export default function TodayPage() {
   const digestSlot = hydrated ? currentDigestSlot(digestTimes, digestSeenSlot, new Date()) : null;
 
   // ── Review card computations ───────────────────────────────────────────────
-  // All date arithmetic uses the local-calendar constructor (new Date(y, m-1, d))
-  // to match the parts-based UTC-safe parsing convention in lib/domain/day.ts.
   const mondayDate = weekDates(today)[0];
-  const [mondayY, mondayM, mondayD] = mondayDate.split('-').map(Number);
-  const lastWeekStartDt = new Date(mondayY, mondayM - 1, mondayD - 7);
-  const lastWeekStart = `${lastWeekStartDt.getFullYear()}-${String(lastWeekStartDt.getMonth() + 1).padStart(2, '0')}-${String(lastWeekStartDt.getDate()).padStart(2, '0')}`;
+  const lastWeekStart = addDays(mondayDate, -7);
   const [todayY, todayM] = today.split('-').map(Number);
   let prevMonthYear = todayY;
   let prevMonthNum = todayM - 1;

@@ -8,6 +8,8 @@
  * as a parameter so tests can pass a fixed date without mocking the clock.
  */
 
+import { addDays } from "./day";
+
 /**
  * Activity IDs whose category makes them suitable for sharing with a buddy.
  * All eight are in the "social" or "pleasant" buckets of the catalogue; the
@@ -58,24 +60,19 @@ export type DayChip = { date: string; label: string };
  *   supply a fixed date and get a deterministic result.
  */
 export function eligibleDays(today: string): DayChip[] {
-  const [year, month, day] = today.split("-").map(Number);
-  const base = new Date(year, month - 1, day);
-
   const chips: DayChip[] = [];
   for (let offset = 1; offset <= 6; offset++) {
-    const d = new Date(base.getTime());
-    d.setDate(base.getDate() + offset);
-
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    const isoDate = `${yyyy}-${mm}-${dd}`;
+    const isoDate = addDays(today, offset);
+    const [y, m, d] = isoDate.split("-").map(Number);
 
     // toLocaleDateString with "en-GB" and { weekday: "short" } reliably
     // returns the 3-letter English name ("Mon", "Tue", …) on all runtimes
     // that support Intl. If Intl is absent the fallback is the locale default,
     // which is still a short name in practice.
-    const label = d.toLocaleDateString("en-GB", { weekday: "short" });
+    // The label is built from the date's three parts with the local
+    // constructor, never from `new Date(isoDate)`, which parses at UTC midnight
+    // and would show the previous weekday west of UTC.
+    const label = new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short" });
 
     chips.push({ date: isoDate, label });
   }

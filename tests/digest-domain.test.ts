@@ -73,6 +73,16 @@ describe('buildDigest', () => {
     const result = buildDigest(['a', 'b'], CORPUS_15, 0, new Date())
     expect(result.map((x) => x.assignedInterest)).toEqual(['a', 'b', 'a', 'b', 'a'])
   })
+
+  it('pins exact ids: 14 items, slot 1, 2024-01-08 (dayNum 19730, startIdx 9)', () => {
+    const ids = buildDigest(['tech'], CORPUS_14, 1, makeDate('2024-01-08', 10, 0)).map((x) => x.id)
+    expect(ids).toEqual(['item-9', 'item-10', 'item-11', 'item-12', 'item-13'])
+  })
+
+  it('pins exact ids across a year end: 14 items, slot 0, 2025-12-31 (dayNum 20453, startIdx 13)', () => {
+    const ids = buildDigest(['tech'], CORPUS_14, 0, makeDate('2025-12-31', 10, 0)).map((x) => x.id)
+    expect(ids).toEqual(['item-13', 'item-0', 'item-1', 'item-2', 'item-3'])
+  })
 })
 
 // ─── currentDigestSlot ───────────────────────────────────────────────────────
@@ -174,6 +184,18 @@ describe('pickSwap', () => {
     const r1 = pickSwap(entries, acts, makeDate('2024-01-09', 14, 0), 'low', [], [])
     expect(r0).not.toBe(r1)
   })
+
+  it('pins the exact pick with a pool of three: dayNum % 3 indexes the remaining entries', () => {
+    const entries = [
+      makeSwapEntry({ id: 'swap-1', activityId: 'act-x', partOfDay: 'any' }),
+      makeSwapEntry({ id: 'swap-2', activityId: 'act-y', partOfDay: 'any' }),
+      makeSwapEntry({ id: 'swap-3', activityId: 'act-z', partOfDay: 'any' }),
+    ]
+    const acts = [makeActivity({ id: 'act-x' }), makeActivity({ id: 'act-y' }), makeActivity({ id: 'act-z' })]
+    // 2024-01-08 → dayNum 19730, index 2; 2024-01-09 → dayNum 19731, index 0
+    expect(pickSwap(entries, acts, makeDate('2024-01-08', 14, 0), 'low', [], [])).toBe('act-z')
+    expect(pickSwap(entries, acts, makeDate('2024-01-09', 14, 0), 'low', [], [])).toBe('act-x')
+  })
 })
 
 // ─── suggestBudget ───────────────────────────────────────────────────────────
@@ -205,6 +227,14 @@ describe('weekEntries', () => {
     expect(entries[0].minutes).toBe(60) // today
     expect(entries[1].minutes).toBeNull() // yesterday — no entry
     expect(entries[2].minutes).toBe(90) // 2 days ago
+  })
+
+  it('pins the whole window back across the 2024 leap day, including index 6', () => {
+    const entries = weekEntries({ '2024-02-25': 45 }, '2024-03-02')
+    expect(entries.map((e) => e.date)).toEqual([
+      '2024-03-02', '2024-03-01', '2024-02-29', '2024-02-28', '2024-02-27', '2024-02-26', '2024-02-25',
+    ])
+    expect(entries[6]).toEqual({ date: '2024-02-25', minutes: 45 })
   })
 })
 

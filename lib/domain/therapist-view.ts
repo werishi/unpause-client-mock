@@ -20,7 +20,7 @@
 
 import type { SafetyPlan } from "../repo/safety-plan-repo";
 import { SHARE_TYPES, type ShareType } from "./sharing";
-import { addDays } from "./planner";
+import { addDays } from "./day";
 import { isRatedDone } from "./mood";
 import {
   activeDays,

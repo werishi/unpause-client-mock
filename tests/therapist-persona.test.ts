@@ -19,7 +19,7 @@ import { getSafetyPlan } from '@/lib/repo/safety-plan-repo'
 import { sharingFromPersona, PERSONA_LINKED_DAYS_AGO } from '../lib/store/sharing-slice'
 import { SHARE_TYPES } from '@/lib/domain/sharing'
 import { HOMEWORK_TEMPLATE_ID } from '@/lib/domain/buddy'
-import { addDays } from '@/lib/domain/planner'
+import { addDays } from '@/lib/domain/day'
 import {
   projectTherapistView,
   THERAPIST_VIEW_DAYS,

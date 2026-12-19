@@ -13,7 +13,7 @@
  */
 
 import type { DigestItem } from '../repo/digest-repo';
-import { localDateString } from './day';
+import { dayNumber, localDateString } from './day';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -71,11 +71,7 @@ export function buildDigest(
 
   // Compute day number in local time. localDateString avoids the UTC-midnight
   // trap (toISOString() returns the previous calendar day in CET after 23:00).
-  const dateStr = localDateString(now);
-  const [yearStr, monthStr, dayStr] = dateStr.split('-');
-  const dayNum = Math.floor(
-    Date.UTC(Number(yearStr), Number(monthStr) - 1, Number(dayStr)) / 86_400_000
-  );
+  const dayNum = dayNumber(localDateString(now));
 
   const startIdx = ((dayNum * 3 + slotIndex) * 5) % items.length;
   return Array.from({ length: 5 }, (_, i) => ({

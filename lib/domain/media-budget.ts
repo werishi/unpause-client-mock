@@ -7,6 +7,8 @@
  * derived from concept §2.5.
  */
 
+import { recentDays } from './day';
+
 /**
  * Suggests a daily media budget in minutes.
  *
@@ -38,11 +40,8 @@ export function suggestBudget(estimateMinutes: number): number {
  * "days without an entry drawn as an empty outline"). Including them in
  * daysWithinBudget would inflate the count.
  *
- * Arithmetic is done in UTC milliseconds (same approach as daysBetween in
- * day.ts and getPersonaSeed in persona-repo.ts): `today` is parsed as a UTC
- * midnight date, and each offset subtracts exactly one day's worth of
- * milliseconds. The date string for each offset is then read back with
- * getUTCFullYear/Month/Date to avoid the local-timezone shift.
+ * The seven dates come from `recentDays` in day.ts, which counts days in UTC
+ * so the window never depends on the viewer's time zone.
  *
  * @param mediaMinutesByDate - The store's mediaMinutesByDate keyed by "YYYY-MM-DD".
  * @param today              - "YYYY-MM-DD" from localDateString(new Date()) at the
@@ -53,23 +52,7 @@ export function weekEntries(
   mediaMinutesByDate: Record<string, number>,
   today: string
 ): Array<{ date: string; minutes: number | null }> {
-  const [yearStr, monthStr, dayStr] = today.split('-');
-  const todayUtcMs = Date.UTC(
-    Number(yearStr),
-    Number(monthStr) - 1,
-    Number(dayStr)
-  );
-
-  return Array.from({ length: 7 }, (_, i) => {
-    const ms = todayUtcMs - i * 86_400_000;
-    const d = new Date(ms);
-    const y = d.getUTCFullYear();
-    const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
-    const dd = String(d.getUTCDate()).padStart(2, '0');
-    const dateString = `${y}-${mo}-${dd}`;
-    const minutes = mediaMinutesByDate[dateString] ?? null;
-    return { date: dateString, minutes };
-  });
+  return recentDays(today, 7).map((date) => ({ date, minutes: mediaMinutesByDate[date] ?? null }));
 }
 
 /**

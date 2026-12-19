@@ -40,7 +40,7 @@
 import { SHARE_TYPES } from "@/lib/domain/sharing";
 import type { ShareType } from "@/lib/domain/sharing";
 import type { Persona } from "@/lib/domain/types";
-import { addDays } from "@/lib/domain/planner";
+import { addDays } from "@/lib/domain/day";
 
 export { SHARE_TYPES } from "@/lib/domain/sharing";
 export type { ShareType } from "@/lib/domain/sharing";
