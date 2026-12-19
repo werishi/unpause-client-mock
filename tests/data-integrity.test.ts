@@ -29,6 +29,63 @@ const valueIds = new Set((values as any[]).map((v) => v.id))
 const sourceIds = new Set((sources as any[]).map((s) => s.id))
 const personaIds = new Set((personas as any[]).map((p) => p.id))
 
+// ─── Evidence source link form (offline) ──────────────────────────────────────
+
+// DOI_URL: registrant `10.` + 4–9 digits with optional sub-registrants, a suffix of printable non-space ASCII, no trailing `.`, `,` or `;`. PUBMED_URL: PubMed host, numeric id, trailing slash.
+const DOI_URL = /^https:\/\/doi\.org\/10\.\d{4,9}(?:\.\d+)*\/[\x21-\x7E]+(?<![.,;])$/
+const PUBMED_URL = /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/[1-9]\d{0,8}\/$/
+
+const rowLabel = (row: any, index: number) => (typeof row?.id === 'string' ? row.id : `#${index}`)
+
+function urlProblems(rows: any[]): string[] {
+  const problems: string[] = []
+  rows.forEach((row, index) => {
+    const label = rowLabel(row, index)
+    if (typeof row?.url !== 'string') {
+      problems.push(`${label}: url is missing or not a string`)
+    } else if (!DOI_URL.test(row.url) && !PUBMED_URL.test(row.url)) {
+      problems.push(
+        `${label}: url ${JSON.stringify(row.url)} is neither a https://doi.org/10.… link nor a https://pubmed.ncbi.nlm.nih.gov/{number}/ link`
+      )
+    }
+  })
+  return problems
+}
+
+function citationProblems(rows: any[]): string[] {
+  const problems: string[] = []
+  rows.forEach((row, index) => {
+    if (typeof row?.citation !== 'string' || row.citation.trim() === '') {
+      problems.push(`${rowLabel(row, index)}: citation is missing, not a string or blank`)
+    }
+  })
+  return problems
+}
+
+function uniquenessProblems(rows: any[]): string[] {
+  const problems: string[] = []
+  const firstById = new Map<string, string>()
+  const firstByUrl = new Map<string, string>()
+  rows.forEach((row, index) => {
+    const label = rowLabel(row, index)
+    if (typeof row?.id === 'string') {
+      const firstLabel = firstById.get(row.id)
+      if (firstLabel !== undefined) problems.push(`${label}: duplicate id (first used by ${firstLabel})`)
+      else firstById.set(row.id, label)
+    }
+    if (typeof row?.url === 'string') {
+      const key = row.url.toLowerCase()
+      const firstLabel = firstByUrl.get(key)
+      if (firstLabel !== undefined) {
+        problems.push(`${label}: url repeats the link of ${firstLabel} (compared case-insensitively)`)
+      } else {
+        firstByUrl.set(key, label)
+      }
+    }
+  })
+  return problems
+}
+
 // ─── FK tests ─────────────────────────────────────────────────────────────────
 
 describe('data integrity', () => {
@@ -266,5 +323,110 @@ describe('data integrity', () => {
         ).toBe(true)
       }
     }
+  })
+
+  // ─── Evidence sources: link form, citation, uniqueness ──────────────────────
+
+  it('sources: every url is a DOI or PubMed link', () => {
+    const problems = urlProblems(sources as any[])
+    expect(problems, problems.join('; ')).toEqual([])
+  })
+
+  it('sources: every citation is a non-empty string', () => {
+    const problems = citationProblems(sources as any[])
+    expect(problems, problems.join('; ')).toEqual([])
+  })
+
+  it('sources: ids and links are unique', () => {
+    const problems = uniquenessProblems(sources as any[])
+    expect(problems, problems.join('; ')).toEqual([])
+  })
+
+  // ─── Evidence sources: permanent negative cases ─────────────────────────────
+
+  const GOOD_DOI = 'https://doi.org/10.1371/journal.pone.0100000'
+  const GOOD_PUBMED = 'https://pubmed.ncbi.nlm.nih.gov/12345678/'
+
+  it('urlProblems accepts the good DOI and PubMed links', () => {
+    const rows = [
+      { id: 'src-doi', url: GOOD_DOI },
+      { id: 'src-pubmed', url: GOOD_PUBMED },
+    ]
+    expect(urlProblems(rows)).toEqual([])
+  })
+
+  it('urlProblems rejects every malformed link', () => {
+    const badUrls: Array<[string, string]> = [
+      ['http DOI link', 'http://doi.org/10.1371/journal.pone.0100000'],
+      ['http PubMed link', 'http://pubmed.ncbi.nlm.nih.gov/12345678/'],
+      ['dx.doi.org host', 'https://dx.doi.org/10.1371/journal.pone.0100000'],
+      ['www.doi.org host', 'https://www.doi.org/10.1371/journal.pone.0100000'],
+      ['bare DOI', '10.1371/journal.pone.0100000'],
+      ['doi: prefix', 'doi:10.1371/journal.pone.0100000'],
+      ['leading space', ` ${GOOD_DOI}`],
+      ['trailing space', `${GOOD_DOI} `],
+      ['trailing newline', `${GOOD_DOI}\n`],
+      ['empty DOI suffix', 'https://doi.org/10.1371/'],
+      ['registrant under four digits', 'https://doi.org/10.137/journal.pone.0100000'],
+      ['trailing full stop', `${GOOD_DOI}.`],
+      ['PubMed without trailing slash', 'https://pubmed.ncbi.nlm.nih.gov/12345678'],
+      ['old PubMed form', 'https://www.ncbi.nlm.nih.gov/pubmed/12345678'],
+      ['PubMed Central', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1234567/'],
+    ]
+    for (const [label, url] of badUrls) {
+      const problems = urlProblems([{ id: 'src-bad', url }])
+      expect(problems.length === 1 && problems[0].includes('src-bad'), `${label}: ${problems.join('; ')}`).toBe(true)
+    }
+  })
+
+  it('urlProblems reports a missing or non-string url', () => {
+    const rows: Array<[string, any]> = [
+      ['url missing', { id: 'src-no-url', citation: 'A citation.' }],
+      ['url a number', { id: 'src-num-url', url: 123 }],
+    ]
+    for (const [label, row] of rows) {
+      const problems = urlProblems([row])
+      expect(problems, label).toEqual([`${row.id}: url is missing or not a string`])
+    }
+  })
+
+  it('citationProblems rejects an empty, blank or missing citation', () => {
+    const rows: Array<[string, any]> = [
+      ['empty string', { id: 'src-empty', url: GOOD_DOI, citation: '' }],
+      ['whitespace only', { id: 'src-blank', url: GOOD_DOI, citation: '   ' }],
+      ['key absent', { id: 'src-none', url: GOOD_DOI }],
+    ]
+    for (const [label, row] of rows) {
+      const problems = citationProblems([row])
+      expect(problems.length === 1 && problems[0].includes(row.id), `${label}: ${problems.join('; ')}`).toBe(true)
+    }
+  })
+
+  it('uniquenessProblems rejects a repeated id', () => {
+    const problems = uniquenessProblems([
+      { id: 'src-dup', url: GOOD_DOI },
+      { id: 'src-dup', url: GOOD_PUBMED },
+    ])
+    expect(problems.length === 1 && problems[0].includes('src-dup'), problems.join('; ')).toBe(true)
+  })
+
+  it('uniquenessProblems rejects links that differ only in letter case', () => {
+    const problems = uniquenessProblems([
+      { id: 'src-lower', url: GOOD_DOI },
+      { id: 'src-upper', url: 'https://doi.org/10.1371/JOURNAL.PONE.0100000' },
+    ])
+    expect(
+      problems.length === 1 && problems[0].includes('src-lower') && problems[0].includes('src-upper'),
+      problems.join('; ')
+    ).toBe(true)
+  })
+
+  it('uniquenessProblems ignores rows whose url is missing or not a string', () => {
+    const rows = [
+      { id: 'src-no-url' },
+      { id: 'src-num-url', url: 123 },
+    ]
+    expect(() => uniquenessProblems(rows)).not.toThrow()
+    expect(uniquenessProblems(rows)).toEqual([])
   })
 })
