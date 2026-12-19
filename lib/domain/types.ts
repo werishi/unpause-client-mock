@@ -88,13 +88,18 @@ export interface Template {
   summary: string;
   /** Difficulty level (1 = gentlest). Rendered as "Level N" in picker cards. */
   level: number;
-  /** ID of the next template to offer when the user is ready to step up (P9). */
-  nextTemplateId?: string;
+  /**
+   * ID of the next template to offer when the user is ready to step up (P9).
+   * The seed (`data/templates.json`) stores `null` when there is no next template.
+   */
+  nextTemplateId?: string | null;
   /** IDs from data/sources.json that back this template's activity mix. */
   sourceIds: string[];
 }
 
 export interface TemplateItem {
+  /** Stable id carried by every row of `data/template-items.json`; the planner does not read it (it keys on object identity). */
+  id: string;
   activityId: string;
   templateId: string;
   /**

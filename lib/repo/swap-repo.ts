@@ -28,6 +28,9 @@ export interface SwapEntry {
   partOfDay: "morning" | "afternoon" | "evening" | "any";
 }
 
+// One narrowing cast for the seed file; tests/seed-shapes.test.ts proves the shape of data/swaps.json.
+const seedSwaps = swapsJson as SwapEntry[];
+
 /**
  * Returns every entry in `data/swaps.json` as a typed array.
  *
@@ -35,5 +38,5 @@ export interface SwapEntry {
  * `partOfDay` and selects the offered activity from the result.
  */
 export function getSwaps(): SwapEntry[] {
-  return swapsJson as unknown as SwapEntry[];
+  return seedSwaps;
 }

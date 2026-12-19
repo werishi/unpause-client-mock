@@ -107,9 +107,10 @@ export const CORE_DEFAULTS: CoreState = {
  * `today` state variable, making the computation deterministic for any
  * (id, today) pair.
  *
- * `wakeTime` and `valueIds` are cast via `unknown` because the `Persona`
- * interface does not yet declare them (the planner does not consume them);
- * the cast avoids widening the interface prematurely.
+ * `wakeTime` and `valueIds` are read directly: both are declared as required
+ * fields on `Persona` (`lib/domain/types.ts`), and their presence in every
+ * persona row of the seed is proved by `tests/seed-shapes.test.ts`, so no
+ * fallback value is needed.
  *
  * Mirrors `loadPersona` (user-store.tsx:299–357) line for line, replacing
  * all references to the provider's `today` state variable with the parameter.
@@ -122,18 +123,13 @@ export function corePersonaState(
   const persona = personas.find((p) => p.id === id);
   if (!persona) return null;
 
-  const rawValueIds =
-    (persona as unknown as { valueIds?: string[] }).valueIds ?? [];
-  const rawWakeTime =
-    (persona as unknown as { wakeTime?: string }).wakeTime ?? "08:00";
-
   let log: LogEntry[] = [];
   let checkIns: CheckIn[] = [];
 
   if (id !== "per-new") {
     const seed = getPersonaSeed(id, today);
-    log = seed.log as LogEntry[];
-    checkIns = seed.checkIns as CheckIn[];
+    log = seed.log;
+    checkIns = seed.checkIns;
   }
 
   let startedAt: string | null = null;
@@ -159,14 +155,14 @@ export function corePersonaState(
       WELCOME_BACK_GAP_DAYS
     );
     personaliseDismissed = true;
-    wakeTime = rawWakeTime;
+    wakeTime = persona.wakeTime;
   }
 
   return {
     personaId: id,
     reasonIds: persona.reasonIds,
     templateIds: persona.templateIds,
-    valueIds: rawValueIds,
+    valueIds: persona.valueIds,
     log,
     checkIns,
     startedAt,

@@ -158,6 +158,8 @@ npm run test   # Vitest domain tests — must pass green
 npm run build  # Static export to out/ — must pass with zero TypeScript errors
 ```
 
+`npm run test` also checks every row of every `data/*.json` file against its declared type (`tests/seed-shapes.test.ts`). To add a field to the sample data, add it to the type and to its table in `tests/seed-shape-tables.ts` first, then to the data.
+
 ## Docker
 
 Build and run the production image locally:

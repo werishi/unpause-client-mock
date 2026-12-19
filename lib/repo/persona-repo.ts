@@ -17,29 +17,22 @@ import personasJson from "@/data/personas.json";
 import checkInsJson from "@/data/persona-checkins.json";
 import personaLogJson from "@/data/persona-log.json";
 import personaMediaJson from "@/data/persona-media.json";
-import type { Persona, CharacterCard, LogEntry, CheckIn, EnergyLevel } from "../domain/types";
+import type { Persona, CharacterCard, LogEntry, CheckIn } from "../domain/types";
 import { addDays } from "../domain/day";
 
 /** Raw shape of a row in `data/persona-checkins.json`. */
-type RawCheckIn = {
-  id: string;
-  personaId: string;
-  dayOffset: number;
-  energy: EnergyLevel;
-};
+export type RawCheckIn = Omit<CheckIn, "date"> & { id: string; personaId: string; dayOffset: number };
 
 /** Raw shape of a row in `data/persona-log.json`. */
-type RawLogEntry = {
-  id: string;
-  personaId: string;
-  dayOffset: number;
-  activityId: string;
-  templateId: string;
-  outcome: "done" | "skip";
-  version?: string;
-  moodBefore?: number;
-  moodAfter?: number;
-};
+export type RawLogEntry = Omit<LogEntry, "date" | "twoMinute"> &
+  Required<Pick<LogEntry, "id" | "personaId" | "dayOffset">>;
+
+// tests/seed-shapes.test.ts proves the shape of data/personas.json, which makes this cast safe.
+const seedPersonas = personasJson as Persona[];
+// tests/seed-shapes.test.ts proves the shape of data/persona-checkins.json, which makes this cast safe.
+const seedCheckIns = checkInsJson as RawCheckIn[];
+// tests/seed-shapes.test.ts proves the shape of data/persona-log.json, which makes this cast safe.
+const seedPersonaLog = personaLogJson as RawLogEntry[];
 
 /**
  * Shape of a single persona's media seed entry in `data/persona-media.json`.
@@ -86,7 +79,7 @@ export function getPersonaMediaSeed(id: string): PersonaMediaSeed | null {
  * yet configured", not as "data missing".
  */
 export function getPersonas(): Persona[] {
-  return personasJson as unknown as Persona[];
+  return seedPersonas;
 }
 
 /**
@@ -125,10 +118,10 @@ export function getPersonaSeed(
   checkIns: (CheckIn & { date: string })[];
   sharedActivities: { id: string; activityId: string; date: string }[];
 } {
-  const filteredCheckIns = (checkInsJson as unknown as RawCheckIn[]).filter(
+  const filteredCheckIns = seedCheckIns.filter(
     (c) => c.personaId === personaId,
   );
-  const filteredLog = (personaLogJson as unknown as RawLogEntry[]).filter(
+  const filteredLog = seedPersonaLog.filter(
     (e) => e.personaId === personaId,
   );
 
@@ -139,7 +132,7 @@ export function getPersonaSeed(
   // stripped, which matches how checkin IDs like "chk-jonas-01" are formed.
   // Absent or empty sharedActivities always yields [] — no optional-chaining
   // errors and no difference in store shape for personas that have no buddy.
-  const persona = (personasJson as unknown as Persona[]).find(
+  const persona = seedPersonas.find(
     (p) => p.id === personaId,
   );
   const shortName = personaId.slice(4); // strips "per-" prefix, e.g. "per-jonas" → "jonas"
@@ -157,11 +150,11 @@ export function getPersonaSeed(
     checkIns: filteredCheckIns.map(({ dayOffset, ...rest }) => ({
       ...rest,
       date: addDays(today, dayOffset),
-    })) as (CheckIn & { date: string })[],
+    })),
     log: filteredLog.map(({ dayOffset, ...rest }) => ({
       ...rest,
       date: addDays(today, dayOffset),
-    })) as (LogEntry & { date: string })[],
+    })),
     sharedActivities,
   };
 }

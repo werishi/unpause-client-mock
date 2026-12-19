@@ -22,7 +22,7 @@ import type { Reason, Template } from "@/lib/domain/types";
  * this alias explicitly prevents a future reader from assuming an `id` is
  * present, which would be a silent runtime miss after the cast.
  */
-type ReasonTemplateRow = { reasonId: string; templateId: string; rank: number };
+export type ReasonTemplateRow = { reasonId: string; templateId: string; rank: number };
 
 /**
  * Returns all intake reasons in the order stored in `data/reasons.json`

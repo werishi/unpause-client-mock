@@ -25,15 +25,19 @@ import type { Activity } from "@/lib/domain/types";
 export type { Task } from "@/lib/domain/energy";
 export type { Activity } from "@/lib/domain/types";
 
+// One narrowing cast for the seed file; tests/seed-shapes.test.ts proves the shape of data/activities.json.
+const seedActivities = activitiesJson as Activity[];
+
 /**
- * Returns the full activity catalogue cast as `Task[]`.
+ * Returns the full activity catalogue as `Task[]`.
  *
- * The cast is structurally sound because `Activity extends Task`; every
+ * Returns the module's activity constant with no cast: an `Activity[]` is
+ * already a `Task[]` structurally because `Activity extends Task`, so every
  * activity row carries all `Task` fields. Callers that only need `Task`
  * fields continue to work without change.
  */
 export function getTasks(): Task[] {
-  return activitiesJson as unknown as Task[];
+  return seedActivities;
 }
 
 /**
@@ -50,7 +54,7 @@ export function getTasks(): Task[] {
  * @param id - The activity's `id` string as stored in `data/activities.json`.
  */
 export function getTaskById(id: string): Activity | undefined {
-  return (activitiesJson as unknown as Activity[]).find((t) => t.id === id);
+  return seedActivities.find((t) => t.id === id);
 }
 
 /**
@@ -62,5 +66,5 @@ export function getTaskById(id: string): Activity | undefined {
  * `@/data/activities.json` directly.
  */
 export function getActivities(): Activity[] {
-  return activitiesJson as unknown as Activity[];
+  return seedActivities;
 }
