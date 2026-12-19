@@ -223,7 +223,19 @@ export interface LogEntry {
   moodAfter?: number | null;
 }
 
-/** Recorded when the user completes the energy check-in screen. */
+/**
+ * Recorded when the user completes the energy check-in screen.
+ *
+ * The `checkIns` array is an append-only history: rows are added, never
+ * replaced. One date may therefore hold several rows, because "Change energy"
+ * on the Today screen clears the plan and the next pick appends a second row,
+ * and because a seeded day-0 row can be followed by a live answer on the same
+ * date. The last row of a date in array order is the latest answer; this holds
+ * only as long as nothing sorts or otherwise reorders the array.
+ *
+ * Any reader that needs one energy value per day must read it through
+ * `energyPerDay` in `lib/domain/check-ins.ts` rather than inventing its own rule.
+ */
 export interface CheckIn {
   /** ISO "YYYY-MM-DD". */
   date: string;
