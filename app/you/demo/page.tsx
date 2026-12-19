@@ -42,7 +42,6 @@ export default function DemoPage() {
 
   const handleReset = () => {
     resetDemoData();
-    setPlainVersion(false);
     router.push("/login");
   };
 

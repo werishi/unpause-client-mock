@@ -20,32 +20,14 @@
  */
 
 import React, { createContext, useContext, useState, useSyncExternalStore } from "react";
-import type { LogEntry, CheckIn, EnergyLevel, DayPlan } from "@/lib/domain/types";
+import type { LogEntry, CheckIn } from "@/lib/domain/types";
 import { getPersonas, getPersonaSeed, getPersonaMediaSeed } from "@/lib/repo/persona-repo";
 import { addDays, localDateString, isWelcomeBackDue, latestDate } from "@/lib/domain/day";
-import { WELCOME_BACK_GAP_DAYS, coreReducers } from "./core-slice";
-import { planReducers } from "./plan-slice";
-import type { ActivityOverridePatch } from "./plan-slice";
-import {
-  grantComebackBonus, setReward, removeReward, markRewardReached,
-  dismissRewardOffer, markReviewSeen, setReviewPreview, setPlainVersion,
-} from "./look-back-slice";
-import {
-  reduceSetInterests, reduceSetDigestTimes, reduceMarkDigestSeen,
-  reduceSetMediaEstimate, reduceSetMediaBudget, reduceSetMediaMinutesToday,
-} from "./digest-slice";
-import type { MediaState } from "./digest-slice";
-import { reduceMarkCheckInReminderShown, reduceMarkDigestBannerShown } from "./banner-slice";
-import {
-  setBuddy, removeBuddy, addSharedActivity, removeSharedActivity, dismissBuddyOffer,
-} from "./buddy-slice";
-import type { SharedActivityItem } from "./buddy-slice";
-import { setSafetyEntries, dismissSafetySetup } from "./safety-slice";
-import {
-  linkTherapist, setShareSwitch, unlinkTherapist, removeHomework, resolveSharing,
-  sharingFromPersona,
-} from "./sharing-slice";
-import type { HomeworkItem } from "./sharing-slice";
+import { WELCOME_BACK_GAP_DAYS } from "./core-slice";
+import { setSafetyEntries as reduceSetSafetyEntries } from "./safety-slice";
+import { resolveSharing, sharingFromPersona } from "./sharing-slice";
+import { userActions, bindActions } from "./user-actions";
+import type { BoundActions } from "./user-actions";
 import type { ShareType } from "@/lib/domain/sharing";
 import { buildInitialState, hydrate, SET_ASIDE_STORAGE_KEY, STORAGE_KEY } from "./store-state";
 import type { UserDataState } from "./store-state";
@@ -165,32 +147,20 @@ function getClientBoot(): BootSnapshot {
   return bootSnapshot;
 }
 
-// ─── Bound<R> mapped type ────────────────────────────────────────────────────
-
-/**
- * Strips the first two parameters (`prev` and `ctx`) from each reducer and
- * wraps the remaining args in a void-returning function. Reducers that only
- * declare `prev` (no `ctx`) fall into the `() => void` branch.
- *
- * Module-scope because TypeScript does not allow generic type aliases inside
- * function bodies.
- */
-type Bound<R extends Record<string, (prev: any, ...a: any[]) => any>> = {
-  [K in keyof R]: R[K] extends (
-    prev: any,
-    ctx: { today: string },
-    ...args: infer A
-  ) => any
-    ? (...args: A) => void
-    : () => void;
-};
-
 // ─── Context type ─────────────────────────────────────────────────────────────
 
-export type UserDataContext = {
-  // Non-persisted derived state
-  hydrated: boolean;
-  today: string;
+/**
+ * Derived, not listed: the persisted fields come from `UserDataState` and the
+ * actions from the `userActions` table, so the table is the only place an
+ * action is registered and a missing one is a compile error. `sharing` is
+ * overridden because the value passes the stored partial through
+ * `resolveSharing`; `Omit` keeps the partial from colliding with it.
+ */
+export type UserDataContext =
+  { hydrated: boolean; today: string } &
+  Omit<UserDataState, "sharing"> &
+  { sharing: Record<ShareType, boolean> } &
+  BoundActions<typeof userActions> & {
   /**
    * True from the boot in which an unreadable stored entry was copied to the
    * set-aside key successfully, until dismissed. React state only, never in
@@ -200,142 +170,14 @@ export type UserDataContext = {
   setAsideNotice: boolean;
   /** Hides the set-aside notice for the rest of the page load; writes nothing to storage. */
   dismissSetAsideNotice: () => void;
-  // Persisted core state
-  personaId: string;
-  reasonIds: string[];
-  templateIds: string[];
-  valueIds: string[];
-  log: LogEntry[];
-  checkIns: CheckIn[];
-  startedAt: string | null;
-  personalisedAt: string | null;
-  personaliseDismissed: boolean;
-  wakeTime: string;
-  lastOpenedDate: string | null;
-  welcomeBackDue: boolean;
-  todayPlan: { date: string; energy: EnergyLevel; plan: DayPlan } | null;
-  // Persisted plan state
-  activityOverrides: Record<string, ActivityOverridePatch>;
-  moveUpPutOff: string | null;
-  // Persisted look-back state
-  comebackGrants: string[];
-  reward: { text: string; at: number; setOn: string } | null;
-  rewardsReached: { text: string; at: number; reachedOn: string }[];
-  rewardOfferDismissed: boolean;
-  reviewSeen: { week: string | null; month: string | null };
-  reviewPreview: boolean;
-  plainVersion: boolean;
-  // Core actions (bound reducers)
-  recordActivity: (entry: LogEntry) => void;
-  recordCheckIn: (energy: EnergyLevel) => void;
-  startDay: (energy: EnergyLevel) => void;
-  clearTodayPlan: () => void;
-  setReasons: (ids: string[]) => void;
-  setValues: (ids: string[]) => void;
-  setTemplates: (ids: string[]) => void;
-  setWakeTime: (hhmm: string) => void;
-  markStarted: () => void;
-  markPersonalised: () => void;
-  dismissPersonalise: () => void;
-  acknowledgeWelcomeBack: () => void;
-  // Plan actions (bound reducers)
-  setActivityOverride: (activityId: string, patch: ActivityOverridePatch) => void;
-  clearActivityOverride: (activityId: string) => void;
-  putOffMoveUp: (templateId: string) => void;
-  // Look-back actions (bound reducers)
-  grantComebackBonus: (today: string) => void;
-  setReward: (text: string, at: number, today: string) => void;
-  removeReward: () => void;
-  markRewardReached: (today: string) => void;
-  dismissRewardOffer: () => void;
-  markReviewSeen: (kind: "week" | "month", key: string) => void;
-  setReviewPreview: (value: boolean) => void;
-  setPlainVersion: (value: boolean) => void;
-  // Persisted digest state
-  interests: string[];
-  digestTimes: string[];
-  digestSeenSlot: string | null;
-  media: MediaState;
-  mediaMinutesByDate: Record<string, number>;
-  // Digest and media actions
-  setInterests: (interests: string[]) => void;
-  setDigestTimes: (times: string[]) => void;
-  markDigestSeen: (slotKey: string) => void;
-  setMediaEstimate: (minutes: number) => void;
-  setMediaBudget: (minutes: number) => void;
-  setMediaMinutesToday: (minutes: number) => void;
-  // Persisted banner state (BannerState fields, top-level on UserDataState)
-  /**
-   * Local day (`"YYYY-MM-DD"`, from `localDateString`) on which the check-in reminder banner last
-   * had its moment, or null when it is armed. Equal to today means: do not show it again today.
-   */
-  checkInReminderShownDay: string | null;
-  /**
-   * Digest slot key (`"YYYY-MM-DD_HH:MM"`, from `currentDigestSlot`) for which the digest banner
-   * was last shown, or null when it is armed. Independent of `digestSeenSlot`.
-   */
-  digestBannerShownSlot: string | null;
-  // Banner actions
-  /**
-   * Records that the check-in reminder has had its moment on `day`. Persists immediately.
-   * Call it at the moment the banner is displayed, or at the moment it is silenced because the
-   * welcome-back screen already spoke today, from an effect and never from render.
-   */
-  markCheckInReminderShown: (day: string) => void;
-  /**
-   * Records that the digest banner was shown for `slotKey`. Persists immediately. Does not mark
-   * the digest seen. Call it at the moment the banner is displayed, from an effect and never from
-   * render.
-   */
-  markDigestBannerShown: (slotKey: string) => void;
-  // Persisted buddy state (BuddyState fields, top-level on UserDataState)
-  buddy: { name: string; agreedAt: string } | null;
-  sharedActivities: SharedActivityItem[];
-  buddyOfferDismissed: boolean;
-  // Buddy actions (bound reducers from buddy-slice.ts)
-  /** Records a buddy agreement. `agreedAt` is generated internally as `new Date().toISOString()`. */
-  setBuddy: (name: string) => void;
-  /** Removes the buddy and clears all shared activities atomically. */
-  removeBuddy: () => void;
-  /** Appends a shared activity item. Caller must supply a stable `id`. */
-  addSharedActivity: (item: SharedActivityItem) => void;
-  /** Removes the shared activity with the given `id`. No-op if id is absent. */
-  removeSharedActivity: (id: string) => void;
-  /** Sets buddyOfferDismissed permanently. No reset path (anti-nagging rule). */
-  dismissBuddyOffer: () => void;
-  // Persisted safety-plan state (SafetyState fields, top-level on UserDataState)
-  safetyEntries: string[][];
-  safetySetupDismissedWeek: string | null;
-  // Safety-plan actions (bound reducers from safety-slice.ts)
-  /** Replaces all six Stanley-Brown steps' entries at once. Stores copies; does not normalise. */
-  setSafetyEntries: (entries: string[][]) => void;
-  /** Hides the safety-plan setup card for the week starting `mondayDate` (YYYY-MM-DD) only. */
-  dismissSafetySetup: (mondayDate: string) => void;
-  // Persisted therapist/sharing state (SharingState fields, top-level on UserDataState)
-  therapist: { name: string; linkedOn: string } | null;
-  /**
-   * Full switch record, already passed through `resolveSharing` — pages never
-   * see the raw stored partial, so a missing or corrupt key reads as not shared.
-   */
-  sharing: Record<ShareType, boolean>;
-  homework: HomeworkItem[];
-  // Sharing actions (reducers from sharing-slice.ts)
-  /**
-   * Links a therapist; supplies `linkedOn` as `today`. A blank name is a no-op.
-   * `initialSharing` carries the linking step's choices; omitted, all switches are off.
-   */
-  linkTherapist: (name: string, initialSharing?: Partial<Record<ShareType, boolean>>) => void;
-  /** Turns one share type on or off. No-op while no therapist is linked. */
-  setShareSwitch: (type: ShareType, on: boolean) => void;
-  /** Unlinks the therapist, turns every switch off and drops all homework at once. */
-  unlinkTherapist: () => void;
-  /** Removes one homework item by id. No-op if the id is absent. */
-  removeHomework: (homeworkId: string) => void;
-  // Provider functions (not reducers — see module doc)
+  // Provider functions (not table entries: they return a value, write storage
+  // themselves, or are page-load state that must never be saved)
   /** Loads a demo persona; returns the applied state, or null (nothing persisted) for an unknown id. */
   loadPersona: (id: string) => UserDataState | null;
   /** Clears stored user data and returns the fresh initial state it applied; never touches the gate key. */
   resetDemoData: () => UserDataState;
+  /** Replaces all six Stanley-Brown steps' entries at once. Stores copies; does not normalise. */
+  setSafetyEntries: (entries: string[][]) => void;
 };
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -407,7 +249,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     setSetAsideNotice(false);
   }
 
-  // ── Update and bind helpers ────────────────────────────────────────────────
+  // ── Write point ────────────────────────────────────────────────────────────
 
   /**
    * Single write point for all bound reducers. Runs `fn` over the previous
@@ -421,159 +263,17 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  /**
-   * Turns each reducer in `reducers` into a void function that calls `update`.
-   * `today` from the outer closure is forwarded as `ctx.today` so reducers
-   * always receive the session date without a separate prop.
-   *
-   * The `Bound<R>` return type strips `prev` and `ctx` and exposes only the
-   * caller-facing extra arguments.
-   */
-  function bind<R extends Record<string, (prev: any, ...a: any[]) => any>>(
-    reducers: R
-  ): Bound<R> {
-    const result = {} as Bound<R>;
-    for (const key in reducers) {
-      const r = reducers[key] as any;
-      (result as any)[key] = (...args: any[]) =>
-        update((prev) => r(prev, { today }, ...args));
-    }
-    return result;
-  }
-
-  // ── startDay override ────────────────────────────────────────────────────
-  // `bind(coreReducers)` passes only `{ today }` as ctx; `startDay` also needs
-  // `sharedActivities` and `homework` in ctx so it can prune past items and build
-  // PlanInput.shared / PlanInput.homework; the spread writes both pruned lists back.
-  // Wired individually here and overrides the bind-generated binding in the
-  // context value so the correct implementation is always called.
-  function startDayAction(energy: EnergyLevel): void {
-    update((prev) => ({
-      ...prev,
-      ...coreReducers.startDay(
-        prev,
-        { today, sharedActivities: prev.sharedActivities, homework: prev.homework },
-        energy
-      ),
-    }));
-  }
-
-  // ── LookBack action bindings ──────────────────────────────────────────────
-  // These reducers take LookBackState directly (not via the bind helper's ctx
-  // pattern) so they are wired individually here and listed explicitly in the
-  // value prop below.
-
-  function grantComebackBonusAction(today: string): void {
-    setState((prev) => ({ ...prev, ...grantComebackBonus(prev, today) }));
-  }
-  function setRewardAction(text: string, at: number, today: string): void {
-    setState((prev) => ({ ...prev, ...setReward(prev, text, at, today) }));
-  }
-  function removeRewardAction(): void {
-    setState((prev) => ({ ...prev, ...removeReward(prev) }));
-  }
-  function markRewardReachedAction(today: string): void {
-    setState((prev) => ({ ...prev, ...markRewardReached(prev, today) }));
-  }
-  function dismissRewardOfferAction(): void {
-    setState((prev) => ({ ...prev, ...dismissRewardOffer(prev) }));
-  }
-  function markReviewSeenAction(kind: "week" | "month", key: string): void {
-    setState((prev) => ({ ...prev, ...markReviewSeen(prev, kind, key) }));
-  }
-  function setReviewPreviewAction(value: boolean): void {
-    setState((prev) => ({ ...prev, ...setReviewPreview(prev, value) }));
-  }
-  function setPlainVersionAction(value: boolean): void {
-    setState((prev) => ({ ...prev, ...setPlainVersion(prev, value) }));
-  }
-
-  // ── Digest action bindings ────────────────────────────────────────────────
-  // These reducers take DigestState directly (not via the bind helper's ctx
-  // pattern), so they are wired individually and call update() for immediate
-  // persistence — the digest fields (interests, budget) need to survive a page
-  // refresh without a subsequent core or plan action to trigger persist.
-
-  function setInterestsAction(interests: string[]): void {
-    update((prev) => ({ ...prev, ...reduceSetInterests(prev, interests) }));
-  }
-  function setDigestTimesAction(times: string[]): void {
-    update((prev) => ({ ...prev, ...reduceSetDigestTimes(prev, times) }));
-  }
-  function markDigestSeenAction(slotKey: string): void {
-    update((prev) => ({ ...prev, ...reduceMarkDigestSeen(prev, slotKey) }));
-  }
-  // Banner bindings: same shape as markDigestSeenAction, so a shown-record survives a reload.
-  function markCheckInReminderShownAction(day: string): void {
-    update((prev) => ({ ...prev, ...reduceMarkCheckInReminderShown(prev, day) }));
-  }
-  function markDigestBannerShownAction(slotKey: string): void {
-    update((prev) => ({ ...prev, ...reduceMarkDigestBannerShown(prev, slotKey) }));
-  }
-  function setMediaEstimateAction(minutes: number): void {
-    update((prev) => ({ ...prev, ...reduceSetMediaEstimate(prev, minutes) }));
-  }
-  function setMediaBudgetAction(minutes: number): void {
-    update((prev) => ({ ...prev, ...reduceSetMediaBudget(prev, minutes) }));
-  }
-  function setMediaMinutesTodayAction(minutes: number): void {
-    update((prev) => ({
-      ...prev,
-      ...reduceSetMediaMinutesToday(prev, localDateString(new Date()), minutes),
-    }));
-  }
-
-  // ── Buddy action bindings ─────────────────────────────────────────────────
-  // These reducers take BuddyState directly (no ctx arg) so they are wired
-  // individually and use update() so the buddy fields are persisted immediately.
-  // `setBuddy` generates `agreedAt` here so the reducer stays pure.
-
-  function setBuddyAction(name: string): void {
-    update((prev) => ({ ...prev, ...setBuddy(prev, name, new Date().toISOString()) }));
-  }
-  function removeBuddyAction(): void {
-    update((prev) => ({ ...prev, ...removeBuddy(prev) }));
-  }
-  function addSharedActivityAction(item: SharedActivityItem): void {
-    update((prev) => ({ ...prev, ...addSharedActivity(prev, item) }));
-  }
-  function removeSharedActivityAction(id: string): void {
-    update((prev) => ({ ...prev, ...removeSharedActivity(prev, id) }));
-  }
-  function dismissBuddyOfferAction(): void {
-    update((prev) => ({ ...prev, ...dismissBuddyOffer(prev) }));
-  }
-
-  // ── Safety-plan action bindings ───────────────────────────────────────────
-  // Same pattern as buddy: the reducers take SafetyState directly (no ctx arg),
-  // so they cannot go through bind(); each is wired through update() so the
-  // safety fields are persisted immediately.
-  function setSafetyEntriesAction(entries: string[][]): void {
-    update((prev) => ({ ...prev, ...setSafetyEntries(prev, entries) }));
-  }
-  function dismissSafetySetupAction(mondayDate: string): void {
-    update((prev) => ({ ...prev, ...dismissSafetySetup(prev, mondayDate) }));
-  }
-
-  // ── Sharing action bindings ───────────────────────────────────────────────
-  // Same pattern as buddy: the reducers take SharingState directly (no ctx arg),
-  // so they cannot go through bind(); each uses update() so the change persists
-  // at once. `linkTherapist` receives `today` here so the reducer stays pure.
-  function linkTherapistAction(
-    name: string,
-    initialSharing?: Partial<Record<ShareType, boolean>>,
-  ): void {
-    update((prev) => ({ ...prev, ...linkTherapist(prev, name, today, initialSharing) }));
-  }
-  function setShareSwitchAction(type: ShareType, on: boolean): void {
-    update((prev) => ({ ...prev, ...setShareSwitch(prev, type, on) }));
-  }
-  function unlinkTherapistAction(): void {
-    update((prev) => ({ ...prev, ...unlinkTherapist(prev) }));
-  }
-  function removeHomeworkAction(homeworkId: string): void {
-    update((prev) => ({ ...prev, ...removeHomework(prev, homeworkId) }));
-  }
+  // ── Actions ────────────────────────────────────────────────────────────────
+  // The `userActions` table is the only registration of an action; `update` is
+  // the commit, so every action is saved because there is no other way to run
+  // one. `now` is built inside the thunk, once per call, so `setBuddy` records
+  // the moment of the click and `setMediaMinutesToday` the wall-clock date.
+  // Rebuilt on every render with NO useMemo/useCallback, on purpose: effects in
+  // app/digest/page.tsx, app/look-back/page.tsx and NotificationBanner.tsx list
+  // actions as dependencies, and the banner relies on re-running after
+  // unrelated writes to notice a digest slot that came due. Stable identities
+  // would silently stop that (Assumed Decision 8).
+  const actions = bindActions(userActions, update, () => ({ today, now: new Date() }));
 
   // ── Provider functions ─────────────────────────────────────────────────────
   // loadPersona and resetDemoData stay here rather than becoming reducers
@@ -581,6 +281,16 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
   // loadPersona early-returns on an unknown id and must not persist in that
   // case; resetDemoData removes the localStorage key rather than persisting a
   // new blob (concept §2.0). Neither returns "new prev" — they set from scratch.
+
+  /**
+   * Replaces all six Stanley-Brown steps' entries. Outside the table on
+   * purpose: the open two-tab bug will make it re-read storage and return a
+   * value to its caller, which a void bound action cannot express (Assumed
+   * Decision 13).
+   */
+  function setSafetyEntries(entries: string[][]): void {
+    update((prev) => ({ ...prev, ...reduceSetSafetyEntries(prev, entries) }));
+  }
 
   /**
    * Loads a demo persona's configuration and seed history into state.
@@ -757,38 +467,10 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     // Deliberately overrides the raw stored partial from the spread: no page may
     // read switches that have not been through resolveSharing.
     sharing: resolveSharing(state.sharing),
-    ...bind(coreReducers),
-    startDay: startDayAction,
-    ...bind(planReducers),
-    grantComebackBonus: grantComebackBonusAction,
-    setReward: setRewardAction,
-    removeReward: removeRewardAction,
-    markRewardReached: markRewardReachedAction,
-    dismissRewardOffer: dismissRewardOfferAction,
-    markReviewSeen: markReviewSeenAction,
-    setReviewPreview: setReviewPreviewAction,
-    setPlainVersion: setPlainVersionAction,
-    setInterests: setInterestsAction,
-    setDigestTimes: setDigestTimesAction,
-    markDigestSeen: markDigestSeenAction,
-    setMediaEstimate: setMediaEstimateAction,
-    setMediaBudget: setMediaBudgetAction,
-    setMediaMinutesToday: setMediaMinutesTodayAction,
-    markCheckInReminderShown: markCheckInReminderShownAction,
-    markDigestBannerShown: markDigestBannerShownAction,
-    setBuddy: setBuddyAction,
-    removeBuddy: removeBuddyAction,
-    addSharedActivity: addSharedActivityAction,
-    removeSharedActivity: removeSharedActivityAction,
-    dismissBuddyOffer: dismissBuddyOfferAction,
-    setSafetyEntries: setSafetyEntriesAction,
-    dismissSafetySetup: dismissSafetySetupAction,
-    linkTherapist: linkTherapistAction,
-    setShareSwitch: setShareSwitchAction,
-    unlinkTherapist: unlinkTherapistAction,
-    removeHomework: removeHomeworkAction,
+    ...actions,
     loadPersona,
     resetDemoData,
+    setSafetyEntries,
   };
 
   return <UserDataCtx.Provider value={value}>{children}</UserDataCtx.Provider>;
