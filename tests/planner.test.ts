@@ -23,6 +23,7 @@ function makeActivity(overrides: Partial<Activity> = {}): Activity {
 
 function makeItem(overrides: Partial<TemplateItem> = {}): TemplateItem {
   return {
+    id: 'item-test',
     templateId: 'tpl-test',
     activityId: 'act-test',
     timesPerWeek: 3,
