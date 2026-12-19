@@ -117,6 +117,22 @@ export function buildInitialState(): UserDataState {
 // ---------------------------------------------------------------------------
 
 /**
+ * localStorage key under which the boot code keeps a stored entry that `hydrate()` could not use,
+ * so the fresh state written to the main key does not destroy the only copy of it.
+ */
+export const SET_ASIDE_STORAGE_KEY = "unpause.demo.v2.unreadable";
+
+/**
+ * Result of `hydrate()`. `setAsideRaw` is the raw stored text when a stored entry existed and
+ * could not be used (the caller keeps it under `SET_ASIDE_STORAGE_KEY`); otherwise `null`.
+ */
+export type HydrateResult = {
+  state: UserDataState;
+  welcomeBackDue: boolean;
+  setAsideRaw: string | null;
+};
+
+/**
  * Parses a raw localStorage blob and returns the hydrated state plus the welcome-back flag.
  *
  * **Order constraint:** `welcomeBackDue` is computed from `parsed.lastOpenedDate` **before** the
@@ -128,33 +144,49 @@ export function buildInitialState(): UserDataState {
  * the current code knows about but the saved blob predates its defaults (concept §2.0,
  * "two deliberate behaviour changes").
  *
- * **Error handling:** the entire body is wrapped in try/catch. Corrupt blobs (truncated JSON,
- * wrong field types from an old schema) fall back to a fresh state with `lastOpenedDate: today`
- * and `welcomeBackDue: false`. A null `raw` returns the same fallback without entering the try.
+ * **Missing date:** a `lastOpenedDate` that is null, missing or empty means "no gap"
+ * (`welcomeBackDue: false`) and the entry loads normally. The app itself saves `null` before the
+ * first open is recorded, so treating it as unusable would discard a real person's data.
+ *
+ * **Error handling:** the body is wrapped in a catch-all try/catch. A stored entry that cannot be
+ * used — truncated or invalid JSON, a top-level value that is not an object (JSON `null`, a number,
+ * a string, an array), or anything else that throws — falls back to a fresh state with
+ * `lastOpenedDate: today` and `welcomeBackDue: false`, and returns the unchanged stored text as
+ * `setAsideRaw` so the caller can keep it under `SET_ASIDE_STORAGE_KEY` before the fresh state
+ * overwrites the main entry. `setAsideRaw` is `null` when there was no stored entry (`raw === null`)
+ * and on every successful load. Only the top-level type is checked; individual fields are not
+ * validated, so a wrong field type inside an object still loads through the spread.
  *
  * @param raw   - Raw JSON string from localStorage, or null if no blob exists.
  * @param today - ISO date string for the current local date (e.g. "2026-10-18").
  */
-export function hydrate(
-  raw: string | null,
-  today: string,
-): { state: UserDataState; welcomeBackDue: boolean } {
-  const fallback = (): { state: UserDataState; welcomeBackDue: boolean } => ({
+export function hydrate(raw: string | null, today: string): HydrateResult {
+  const fallback = (setAsideRaw: string | null): HydrateResult => ({
     state: { ...buildInitialState(), lastOpenedDate: today },
     welcomeBackDue: false,
+    setAsideRaw,
   });
 
   if (raw === null) {
-    return fallback();
+    return fallback(null);
   }
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const parsed: any = JSON.parse(raw);
 
+    // A non-object would be spread as garbage keys (or as nothing) and the stored text overwritten
+    // without a copy; JSON null must reach the catch so it is set aside.
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("stored entry is not an object");
+    }
+
     // Compute the gap BEFORE overwriting lastOpenedDate — reversed, the gap is always 0.
+    const storedDate: unknown = parsed.lastOpenedDate;
     const welcomeBackDue: boolean =
-      daysBetween(parsed.lastOpenedDate, today) >= WELCOME_BACK_GAP_DAYS;
+      typeof storedDate === "string" && storedDate !== ""
+        ? daysBetween(storedDate, today) >= WELCOME_BACK_GAP_DAYS
+        : false;
 
     const state: UserDataState = {
       ...buildInitialState(),
@@ -162,8 +194,9 @@ export function hydrate(
       lastOpenedDate: today,
     };
 
-    return { state, welcomeBackDue };
+    return { state, welcomeBackDue, setAsideRaw: null };
   } catch {
-    return fallback();
+    // Only reachable when raw !== null, so raw is exactly the stored text that must be kept.
+    return fallback(raw);
   }
 }

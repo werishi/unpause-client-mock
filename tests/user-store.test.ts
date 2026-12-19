@@ -34,7 +34,45 @@ describe('hydrate', () => {
 
   it('corrupt JSON returns fallback without throwing', () => {
     expect(() => hydrate('{corrupt', today)).not.toThrow()
-    const { state, welcomeBackDue } = hydrate('{corrupt', today)
+    const { state, welcomeBackDue, setAsideRaw } = hydrate('{corrupt', today)
+    expect(state.lastOpenedDate).toBe(today)
+    expect(welcomeBackDue).toBe(false)
+    expect(setAsideRaw).toBe('{corrupt')
+  })
+
+  it('a blob with lastOpenedDate null or missing loads its data with no gap and nothing set aside', () => {
+    const entries = [['Walk the dog'], [], [], [], [], []]
+    const withNull = JSON.stringify({ personaId: 'per-mia', lastOpenedDate: null, safetyEntries: entries })
+    const withoutField = JSON.stringify({ personaId: 'per-mia', safetyEntries: entries })
+    for (const raw of [withNull, withoutField]) {
+      const { state, welcomeBackDue, setAsideRaw } = hydrate(raw, today)
+      expect(state.personaId).toBe('per-mia')
+      expect(state.safetyEntries).toEqual(entries)
+      expect(welcomeBackDue).toBe(false)
+      expect(state.lastOpenedDate).toBe(today)
+      expect(setAsideRaw).toBeNull()
+    }
+  })
+
+  it("the text 'null' returns the seed state and sets the raw text aside", () => {
+    const { state, welcomeBackDue, setAsideRaw } = hydrate('null', today)
+    expect(state).toEqual({ ...buildInitialState(), lastOpenedDate: today })
+    expect(welcomeBackDue).toBe(false)
+    expect(setAsideRaw).toBe('null')
+  })
+
+  it('corrupt JSON returns the seed state', () => {
+    const { state } = hydrate('{corrupt', today)
+    expect(state).toEqual({ ...buildInitialState(), lastOpenedDate: today })
+  })
+
+  it('null raw sets nothing aside', () => {
+    expect(hydrate(null, today).setAsideRaw).toBeNull()
+  })
+
+  it.each(['42', '"x"', '[]'])('a top-level non-object %s is set aside unchanged', (raw) => {
+    const { state, welcomeBackDue, setAsideRaw } = hydrate(raw, today)
+    expect(setAsideRaw).toBe(raw)
     expect(state.lastOpenedDate).toBe(today)
     expect(welcomeBackDue).toBe(false)
   })
@@ -43,9 +81,10 @@ describe('hydrate', () => {
     // 2026-10-13 is 5 days before today; WELCOME_BACK_GAP_DAYS === 4, so 5 >= 4 → true.
     // If this fails with welcomeBackDue:false the order in hydrate was reversed.
     const raw = JSON.stringify({ lastOpenedDate: '2026-10-13' })
-    const { state, welcomeBackDue } = hydrate(raw, today)
+    const { state, welcomeBackDue, setAsideRaw } = hydrate(raw, today)
     expect(welcomeBackDue).toBe(true)
     expect(state.lastOpenedDate).toBe(today)
+    expect(setAsideRaw).toBeNull()
   })
 
   it('2-day gap gives welcomeBackDue false', () => {

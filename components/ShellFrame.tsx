@@ -22,11 +22,18 @@
  * <footer> landmark and carries the not-a-medical-product disclaimer, which has
  * to stay reachable on every route. Bare routes have no tab bar, so the footer
  * needs no clearance there.
+ *
+ * StorageNotice (the "an unreadable save was kept aside" line) is placed here,
+ * in flow inside ShellWidth above the page content, not in the banner slot:
+ * the banner is a fixed z-20 overlay, and a second overlay would cover it or the
+ * header's safety-plan link. Bare routes do not render it; they set their own
+ * columns.
  */
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import ShellWidth from "@/components/ShellWidth";
+import StorageNotice from "@/components/StorageNotice";
 import { isBareRoute, isGateExemptRoute } from "@/lib/domain/routes";
 import { useGate } from "@/lib/store/use-gate";
 
@@ -90,7 +97,10 @@ export default function ShellFrame({
        * safe-area inset) so content starts below the fixed header.
        */}
       <main className="flex-1 w-full">
-        <ShellWidth className="pt-[calc(3.5rem+env(safe-area-inset-top))]">{children}</ShellWidth>
+        <ShellWidth className="pt-[calc(3.5rem+env(safe-area-inset-top))]">
+          <StorageNotice />
+          {children}
+        </ShellWidth>
       </main>
 
       {/*

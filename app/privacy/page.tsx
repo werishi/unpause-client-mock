@@ -17,7 +17,7 @@ const linkClass = `underline underline-offset-2 ${focusRing}`;
 
 /**
  * Privacy addendum page. Lists only what this mockup does beyond the main site's
- * policy: hosting logs, the two localStorage keys (from PRIVACY.storageRows, so the
+ * policy: hosting logs, the localStorage keys (from PRIVACY.storageRows, so the
  * keys are never hard-coded here), health data and tracking.
  */
 export default function PrivacyPage() {

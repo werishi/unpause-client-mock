@@ -301,12 +301,11 @@ describe('sharing fields in store composition', () => {
   })
 
   it('hydrate of an old blob without sharing fields gives the defaults', () => {
-    // lastOpenedDate is required: hydrate() reads it via daysBetween before the merge, and a blob
-    // without it throws into the fresh-state fallback, which would hide whether the spread works.
-    const { state } = hydrate(
-      JSON.stringify({ personaId: 'x', lastOpenedDate: '2026-10-19', startedAt: '2026-10-01' }),
+    const { state, setAsideRaw } = hydrate(
+      JSON.stringify({ personaId: 'x', startedAt: '2026-10-01' }),
       '2026-10-20',
     )
+    expect(setAsideRaw).toBeNull()
     expect(state.therapist).toBeNull()
     expect(state.sharing).toEqual(ALL_OFF)
     expect(state.homework).toEqual([])

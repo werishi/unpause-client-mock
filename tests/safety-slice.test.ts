@@ -159,12 +159,11 @@ describe('safety fields in store composition', () => {
   })
 
   it('hydrate of an old blob without safety fields gives six empty steps and a null dismissed week', () => {
-    // lastOpenedDate is required: hydrate() reads it via daysBetween before the merge, and a blob
-    // without it throws into the fresh-state fallback, which would hide whether the spread works.
-    const { state } = hydrate(
-      JSON.stringify({ personaId: 'x', lastOpenedDate: '2026-10-19' }),
+    const { state, setAsideRaw } = hydrate(
+      JSON.stringify({ personaId: 'x' }),
       '2026-10-20',
     )
+    expect(setAsideRaw).toBeNull()
     expect(state.safetyEntries).toEqual([[], [], [], [], [], []])
     expect(state.safetySetupDismissedWeek).toBeNull()
   })

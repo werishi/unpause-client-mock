@@ -44,8 +44,10 @@ import {
   PRIVACY,
   IMPRINT,
   INVESTOR,
+  STORAGE_NOTICE,
 } from '../lib/copy'
 import { GATE_STORAGE_KEY } from '../lib/store/gate-store'
+import { SET_ASIDE_STORAGE_KEY } from '../lib/store/store-state'
 import { SHARE_TYPES } from '../lib/domain/sharing'
 
 /**
@@ -71,6 +73,7 @@ describe('copy tone', () => {
       ABOUT, DEMO, BANNER, WELCOME_BACK, PLAN, YOU, LOOK_BACK,
       CONNECTION, BUDDY, THERAPIST,
       LOGIN, PRIVACY, IMPRINT, INVESTOR,
+      STORAGE_NOTICE,
     ]
     const strings = allExports.flatMap(collectStrings)
 
@@ -303,12 +306,20 @@ describe("LOGIN, PRIVACY and IMPRINT copy", () => {
     expect(LOGIN.howSteps).toHaveLength(3);
   });
 
-  it("lists exactly the two localStorage keys the store and the gate write", () => {
+  it("lists exactly the three localStorage keys the store and the gate write", () => {
     // Literal "unpause.demo.v2" because STORAGE_KEY in lib/store/user-store.tsx is
-    // not exported; GATE_STORAGE_KEY is.
-    expect(PRIVACY.storageRows).toHaveLength(2);
+    // not exported; GATE_STORAGE_KEY and SET_ASIDE_STORAGE_KEY are.
+    expect(PRIVACY.storageRows).toHaveLength(3);
     expect(PRIVACY.storageRows.some((r) => r.key === GATE_STORAGE_KEY)).toBe(true);
     expect(PRIVACY.storageRows.some((r) => r.key === "unpause.demo.v2")).toBe(true);
+    expect(PRIVACY.storageRows.some((r) => r.key === SET_ASIDE_STORAGE_KEY)).toBe(true);
+    expect(PRIVACY.storageIntro).toContain("three");
+  });
+
+  it("storage notice has a non-empty message and dismiss label, and the message has no digit", () => {
+    expect(STORAGE_NOTICE.message.length).toBeGreaterThan(0);
+    expect(STORAGE_NOTICE.dismissLabel.length).toBeGreaterThan(0);
+    expect(STORAGE_NOTICE.message).not.toMatch(/\d/);
   });
 
   it("links only to nilsfeldeisen.de over https", () => {

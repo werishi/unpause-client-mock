@@ -450,6 +450,21 @@ export const WELCOME_BACK = {
   bonusLine: "Coming back is what counts.",
 } as const;
 
+/**
+ * Strings for the one-time notice shown when the saved state could not be
+ * opened on load: the app started fresh and set the old copy aside under
+ * "unpause.demo.v2.unreadable" (`SET_ASIDE_STORAGE_KEY` in lib/store/store-state.ts).
+ */
+export const STORAGE_NOTICE = {
+  /**
+   * Ticket wording, kept verbatim. Tone invariant: names no cause, blames no one,
+   * does not suggest anyone watches; says the old copy is safe so nothing feels lost.
+   */
+  message: "Your saved data couldn't be opened, so we started fresh and kept the old copy safe.",
+  /** Dismiss button label; dismissing only hides the notice, it deletes nothing. */
+  dismissLabel: "Got it",
+} as const;
+
 /** Strings for the Plan tab and its sub-routes (/plan, /plan/templates, /plan/activity). */
 export const PLAN = {
   /** Shown for a past day when the log has no done entries for that date. */
@@ -1191,7 +1206,7 @@ export const LOGIN = {
 
 /**
  * Strings for the privacy addendum page. Draft legal text; it states facts about
- * this repo (no network calls, two localStorage keys) and must change with them.
+ * this repo (no network calls, three localStorage keys) and must change with them.
  */
 export const PRIVACY = {
   /** Page heading. */
@@ -1215,14 +1230,16 @@ export const PRIVACY = {
   storageHeading: "Browser storage",
   /** Intro to the storage table. True only while the app makes no network calls. */
   storageIntro:
-    "Unpause stores two entries in your browser's local storage. Both are written only by this mockup, in your own browser, and are never sent anywhere.",
+    "Unpause stores up to three entries in your browser's local storage. All are written only by this mockup, in your own browser, and are never sent anywhere.",
   /** Storage table column header for the key. */
   storageColumnKey: "Key",
   /** Storage table column header for the purpose. */
   storageColumnPurpose: "What it holds",
   /**
    * Storage table rows. The key texts must equal `STORAGE_KEY` in
-   * lib/store/user-store.tsx and `GATE_STORAGE_KEY` in lib/store/gate-store.ts;
+   * lib/store/user-store.tsx, `GATE_STORAGE_KEY` in lib/store/gate-store.ts and
+   * `SET_ASIDE_STORAGE_KEY` in lib/store/store-state.ts (the kept copy of an
+   * unreadable demo state, written only when loading it failed);
    * they are literals because this file is a leaf module (tests/copy.test.ts checks them).
    */
   storageRows: [
@@ -1235,12 +1252,17 @@ export const PRIVACY = {
       key: "unpause.gate.v1",
       purpose: "That you ticked the demo notice on the start page.",
     },
+    {
+      key: "unpause.demo.v2.unreadable",
+      purpose:
+        "A copy of the demo state, kept only if the saved state could not be opened, so it is not lost.",
+    },
   ] as readonly { key: string; purpose: string }[],
   /** Three notes under the storage table. */
   storageNotes: [
     "An older entry, unpause.demo.v1, is deleted when the page loads, if it exists.",
-    "Reset demo data deletes the demo state and keeps the notice record, so you are not asked again.",
-    "Clearing this site's data in your browser deletes both entries.",
+    "Reset demo data deletes the demo state and the kept copy, and keeps the notice record, so you are not asked again.",
+    "Clearing this site's data in your browser deletes all entries.",
   ],
   /** Heading of the health-data section. */
   healthHeading: "Mood ratings and activities",

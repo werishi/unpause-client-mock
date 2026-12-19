@@ -48,7 +48,7 @@ import {
 } from "./sharing-slice";
 import type { HomeworkItem } from "./sharing-slice";
 import type { ShareType } from "@/lib/domain/sharing";
-import { buildInitialState, hydrate } from "./store-state";
+import { buildInitialState, hydrate, SET_ASIDE_STORAGE_KEY } from "./store-state";
 import type { UserDataState } from "./store-state";
 
 // Re-exported so page importers reach it from the same path as the store hooks.
@@ -76,8 +76,12 @@ function persist(s: UserDataState): void {
 
 // ─── Boot snapshot (read once per page load) ─────────────────────────────────
 
-/** The state and session date the provider adopts once hydration has finished. */
-type BootSnapshot = { state: UserDataState; today: string };
+/**
+ * The state and session date the provider adopts once hydration has finished.
+ * `setAsideNotice` is true when this boot copied an unreadable stored entry to
+ * `SET_ASIDE_STORAGE_KEY`; it feeds the provider's non-persisted notice flag.
+ */
+type BootSnapshot = { state: UserDataState; today: string; setAsideNotice: boolean };
 
 /**
  * Cache for `getClientBoot`. Mandatory, not an optimisation: React calls
@@ -112,6 +116,13 @@ function getServerBoot(): BootSnapshot | null {
  * it before any child renders with `hydrated === true`; a provider effect
  * would run after child effects of the same commit (e.g. look-back's
  * `markRewardReached`) and overwrite storage with the pre-action state.
+ *
+ * Unreadable entry: when `hydrate()` reports `setAsideRaw` (it alone decides an
+ * entry is unusable), the raw text is first copied to `SET_ASIDE_STORAGE_KEY`,
+ * replacing any older copy (one copy only, no numbering). If that copy fails,
+ * the persist is skipped and the boot runs in memory only, so the person's
+ * original entry stays exactly where it is: losing it would break the promise
+ * that nothing earned is lost, while running in memory costs nothing here.
  */
 function getClientBoot(): BootSnapshot {
   if (bootSnapshot !== null) return bootSnapshot;
@@ -140,9 +151,22 @@ function getClientBoot(): BootSnapshot {
     ...result.state,
     welcomeBackDue: result.welcomeBackDue,
   };
-  persist(hydratedState);
 
-  bootSnapshot = { state: hydratedState, today: todayVal };
+  // Set the unreadable entry aside BEFORE the persist below overwrites it.
+  let setAsideNotice = false;
+  let skipPersist = false;
+  if (result.setAsideRaw !== null) {
+    try {
+      localStorage.setItem(SET_ASIDE_STORAGE_KEY, result.setAsideRaw);
+      setAsideNotice = true;
+    } catch {
+      // Copy failed — leave the original entry untouched and run in memory.
+      skipPersist = true;
+    }
+  }
+  if (!skipPersist) persist(hydratedState);
+
+  bootSnapshot = { state: hydratedState, today: todayVal, setAsideNotice };
   return bootSnapshot;
 }
 
@@ -172,6 +196,15 @@ export type UserDataContext = {
   // Non-persisted derived state
   hydrated: boolean;
   today: string;
+  /**
+   * True from the boot in which an unreadable stored entry was copied to the
+   * set-aside key successfully, until dismissed. React state only, never in
+   * `UserDataState` and never persisted, so a reload cannot show the notice
+   * twice. Read only by `StorageNotice`.
+   */
+  setAsideNotice: boolean;
+  /** Hides the set-aside notice for the rest of the page load; writes nothing to storage. */
+  dismissSetAsideNotice: () => void;
   // Persisted core state
   personaId: string;
   reasonIds: string[];
@@ -355,6 +388,11 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
    * making routing decisions.
    */
   const [hydrated, setHydrated] = useState<boolean>(false);
+  /**
+   * Whether the set-aside notice shows. Taken once from the boot snapshot and
+   * cleared by `dismissSetAsideNotice`; never persisted (see context type).
+   */
+  const [setAsideNotice, setSetAsideNotice] = useState<boolean>(false);
 
   // Boot snapshot: null during prerender and hydration (seed state renders),
   // then the client snapshot right after. Applying it here is React's "adjust
@@ -365,7 +403,13 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
   if (boot !== null && !hydrated) {
     setState(boot.state);
     setToday(boot.today);
+    setSetAsideNotice(boot.setAsideNotice);
     setHydrated(true);
+  }
+
+  /** Hides the set-aside notice for this page load; writes nothing to storage. */
+  function dismissSetAsideNotice(): void {
+    setSetAsideNotice(false);
   }
 
   // ── Update and bind helpers ────────────────────────────────────────────────
@@ -686,10 +730,19 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
    * Returns the fresh state it applied so callers can route on it. Never
    * touches the gate key (`unpause.gate.v1`): resetting demo data does not
    * sign the visitor out of the gate.
+   *
+   * The kept copy of an unreadable entry (`SET_ASIDE_STORAGE_KEY`) is removed
+   * too, in its own try/catch so one failing removal cannot block the other.
+   * `setAsideNotice` is left alone: it is page-load state, not stored data.
    */
   function resetDemoData(): UserDataState {
     try {
       localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable — continue in-memory.
+    }
+    try {
+      localStorage.removeItem(SET_ASIDE_STORAGE_KEY);
     } catch {
       // Storage unavailable — continue in-memory.
     }
@@ -703,6 +756,8 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
   const value: UserDataContext = {
     hydrated,
     today,
+    setAsideNotice,
+    dismissSetAsideNotice,
     ...state,
     // Deliberately overrides the raw stored partial from the spread: no page may
     // read switches that have not been through resolveSharing.
