@@ -28,10 +28,13 @@ import {
 /**
  * The page's title and description come from the copy file, so the wording lives next to every
  * other investor string. Exporting `metadata` is only possible because this is a server component.
+ * This is the one page left indexable, because it exists to reach interested parties such as
+ * investors (`product/unpause/showcase/README.md`); every other page inherits noindex from the root layout.
  */
 export const metadata: Metadata = {
   title: INVESTOR.meta.title,
   description: INVESTOR.meta.description,
+  robots: { index: true, follow: true },
 };
 
 /**

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   description:
     "A behavioral-activation mockup to help you take one small step when motivation is low.",
   manifest: "/manifest.webmanifest",
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
