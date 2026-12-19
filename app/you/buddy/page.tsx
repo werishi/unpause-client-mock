@@ -18,8 +18,10 @@
  *   1. The buddy's name as the page heading.
  *   2. A "What {name} would see" preview: the upcoming shared activity title
  *      and the day of the week (e.g. "A walk together — Thursday"), or "—" if
- *      no upcoming shared activity exists. upcomingShared filters
- *      sharedActivities to items whose date >= today (ISO comparison).
+ *      no upcoming shared activity exists. upcomingShared keeps the
+ *      sharedActivities whose date >= today, where today is the browser's
+ *      local date (upcomingSharedActivities in lib/domain/buddy-today.ts),
+ *      never the UTC date from toISOString().
  *   3. The fixed never-sees list: mood ratings, points, active days, the rest
  *      of the plan. These are descriptive labels for existing features and
  *      carry no therapeutic claim, so they are not copy-exported.
@@ -38,13 +40,16 @@ import Link from "next/link";
 import { useUserData } from "@/lib/store/user-store";
 import { getTaskById } from "@/lib/repo/activity-repo";
 import { BUDDY } from "@/lib/copy";
+import {
+  upcomingSharedActivities,
+  weekdayName,
+} from "@/lib/domain/buddy-today";
 
 export default function BuddyPage() {
   const { buddy, sharedActivities, removeBuddy, removeSharedActivity } =
     useUserData();
 
-  const today = new Date().toISOString().slice(0, 10);
-  const upcomingShared = sharedActivities.filter((a) => a.date >= today);
+  const upcomingShared = upcomingSharedActivities(sharedActivities, new Date());
 
   // ── Empty state ──────────────────────────────────────────────────────────────
 
@@ -70,9 +75,7 @@ export default function BuddyPage() {
   const sharedActivity = sharedItem
     ? getTaskById(sharedItem.activityId)
     : undefined;
-  const sharedDayLabel = sharedItem
-    ? new Date(sharedItem.date).toLocaleDateString("en-GB", { weekday: "long" })
-    : undefined;
+  const sharedDayLabel = sharedItem ? weekdayName(sharedItem.date) : undefined;
 
   // Split "safety plan" out of the disclaimer so it can be an inline Link.
   // BUDDY.notATherapist contains exactly one occurrence of the substring.

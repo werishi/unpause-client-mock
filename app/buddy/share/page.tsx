@@ -28,6 +28,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUserData } from "@/lib/store/user-store";
 import { SHARED_ACTIVITY_IDS, eligibleDays } from "@/lib/domain/buddy";
+import { localDateString } from "@/lib/domain/day";
 import { getTaskById } from "@/lib/repo/activity-repo";
 import { BUDDY } from "@/lib/copy";
 
@@ -40,7 +41,9 @@ export default function BuddySharePage() {
   // which takes today rather than reading new Date() internally so tests can
   // supply a fixed date. The string form is a stable primitive — useEffect deps
   // compare by value, so they only re-fire if the date itself changes.
-  const today = new Date().toISOString().slice(0, 10);
+  // The string is the local calendar date, never `toISOString()` (UTC, which
+  // is yesterday shortly after local midnight east of UTC); see lib/domain/day.ts.
+  const today = localDateString(new Date());
 
   const [activityId, setActivityId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
