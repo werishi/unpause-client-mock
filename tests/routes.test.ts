@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { isWideRoute, isActiveTab, isBareRoute, isGateExemptRoute, entryRouteFor } from '@/lib/domain/routes'
+import {
+  isWideRoute,
+  isActiveTab,
+  isBareRoute,
+  isGateExemptRoute,
+  isUiMockRoute,
+  isTabRoute,
+  entryRouteFor,
+} from '@/lib/domain/routes'
 
 // ─── isWideRoute ─────────────────────────────────────────────────────────────
 
@@ -14,6 +22,7 @@ describe('isWideRoute', () => {
     '/',
     '/look-back/x/',
     '/yours',
+    '/ui-mock/',
   ]
 
   it.each(wideRoutes)('%s is a wide route', (path) => {
@@ -66,6 +75,7 @@ describe('isBareRoute', () => {
     '/privacy/x',
     '/imprint/x/',
     '/safety/',
+    '/ui-mock/',
   ]
 
   it.each(bareRoutes)('%s is a bare route', (path) => {
@@ -77,6 +87,29 @@ describe('isBareRoute', () => {
   })
 })
 
+// ─── isUiMockRoute ───────────────────────────────────────────────────────────
+
+describe('isUiMockRoute', () => {
+  // Whole-segment match: '/ui-mockup' and '/ui-mock-x' are the cases a plain
+  // startsWith('/ui-mock') would get wrong, exempting a real route from the demo gate.
+  const uiMockRoutes = ['/ui-mock', '/ui-mock/', '/ui-mock/x/', '/ui-mock/a/b']
+  const otherRoutes = ['/ui-mockup', '/ui-mock-x', '/', '/today/', '/you/']
+
+  it.each(uiMockRoutes)('%s is a UI mock route', (path) => {
+    expect(isUiMockRoute(path)).toBe(true)
+  })
+
+  it.each(otherRoutes)('%s is not a UI mock route', (path) => {
+    expect(isUiMockRoute(path)).toBe(false)
+  })
+
+  // A UI mock route that turned into a tab route would pick up the real tab bar and banner,
+  // which the ShellFrame bypass is there to skip.
+  it.each(['/ui-mock', '/ui-mock/', '/ui-mock/app/x/'])('%s is no tab route', (path) => {
+    expect(isTabRoute(path)).toBe(false)
+  })
+})
+
 // ─── isGateExemptRoute ───────────────────────────────────────────────────────
 
 describe('isGateExemptRoute', () => {
@@ -84,8 +117,19 @@ describe('isGateExemptRoute', () => {
   // because no gate may stand in front of help.
   // '/' is the investor page, which itself states the two things the gate notice exists
   // for, so an anonymous visitor reads it before ticking the demo notice.
-  const exemptRoutes = ['/', '/login', '/login/', '/privacy/', '/imprint', '/safety', '/safety/', '/safety/edit/']
-  const gatedRoutes = ['/today/', '/welcome', '/you/demo/', '/safety-plan', '/login-help']
+  const exemptRoutes = [
+    '/',
+    '/login',
+    '/login/',
+    '/privacy/',
+    '/imprint',
+    '/safety',
+    '/safety/',
+    '/safety/edit/',
+    '/ui-mock/',
+    '/ui-mock/app/x/',
+  ]
+  const gatedRoutes = ['/today/', '/welcome', '/you/demo/', '/safety-plan', '/login-help', '/ui-mockup']
 
   it.each(exemptRoutes)('%s is exempt from the gate', (path) => {
     expect(isGateExemptRoute(path)).toBe(true)

@@ -23,6 +23,13 @@
  * to stay reachable on every route. Bare routes have no tab bar, so the footer
  * needs no clearance there.
  *
+ * UI mock routes (isUiMockRoute, everything under /ui-mock) render their children
+ * alone, with no main element, no ShellWidth and none of the chrome props,
+ * because each zone draws its own copy of the frame and the real chrome around
+ * it would draw the frame twice. The header and sidebar AppShell builds are
+ * simply not placed there. The bypass sits after the gate effect so the hook
+ * order is identical on every render.
+ *
  * StorageNotice (the "an unreadable save was kept aside" line) is placed here,
  * in flow inside ShellWidth above the page content, not in the banner slot:
  * the banner is a fixed z-20 overlay, and a second overlay would cover it or the
@@ -34,7 +41,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import ShellWidth from "@/components/ShellWidth";
 import StorageNotice from "@/components/StorageNotice";
-import { isBareRoute, isGateExemptRoute } from "@/lib/domain/routes";
+import { isBareRoute, isGateExemptRoute, isUiMockRoute } from "@/lib/domain/routes";
 import { useGate } from "@/lib/store/use-gate";
 
 interface ShellFrameProps {
@@ -72,6 +79,8 @@ export default function ShellFrame({
   useEffect(() => {
     if (ready && !accepted && !isGateExemptRoute(pathname)) router.replace("/login");
   }, [ready, accepted, pathname, router]);
+
+  if (isUiMockRoute(pathname)) return <>{children}</>;
 
   if (bare) {
     return (

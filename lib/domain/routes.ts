@@ -5,6 +5,8 @@
  * app chrome) and the entry-route decision (`entryRouteFor`: where opening the app lands).
  * Also the login-gate exemption (`isGateExemptRoute`: the bare routes plus `/safety` and
  * every `/safety/*` sub-page, which the demo login gate must never stand in front of).
+ * Also the UI mock root (`UI_MOCK_ROOT`, `isUiMockRoute`: design-only pages drawn
+ * without the real chrome and without the demo login gate).
  * Also the active-tab test (`isActiveTab`), shared by the tab bar and the desktop sidebar
  * so the two navigations can never disagree about which tab is current.
  *
@@ -116,10 +118,32 @@ export function isBareRoute(pathname: string): boolean {
  * `/safety/edit` already exists and any later safety sub-page is crisis-adjacent, and
  * the Tone invariant forbids putting a demo checkbox in front of help. The trailing `/`
  * in the prefix keeps `/safety-plan` out. The gate in `ShellFrame` is the only caller.
+ * The UI mock root (`isUiMockRoute`) is exempt as well, because design pages must open
+ * without the demo login exactly as the safety plan does (`.claude/UI_MOCKS.md` section 3).
  */
 export function isGateExemptRoute(pathname: string): boolean {
   const p = normalizePathname(pathname);
-  return isBareRoute(p) || p === "/safety" || p.startsWith("/safety/");
+  return isBareRoute(p) || isUiMockRoute(p) || p === "/safety" || p.startsWith("/safety/");
+}
+
+/** The one copy of the UI mock root path; links and tests build on it, never on the literal. */
+export const UI_MOCK_ROOT = "/ui-mock";
+
+/**
+ * True on the UI mock root `/ui-mock` and every page under `/ui-mock/`. Accepts raw
+ * (`/ui-mock/app/`) or normalized input; `normalizePathname` runs first because
+ * `trailingSlash: true` makes `usePathname()` return the slashed form.
+ *
+ * The match is by whole segment on purpose: a plain `startsWith("/ui-mock")` would also
+ * match `/ui-mockup` or `/ui-mock-x`, and a real route there would silently skip the
+ * demo gate. UI mock routes are design-only pages: `ShellFrame` draws them without the
+ * real chrome, the demo login gate lets them through (`isGateExemptRoute`), and they are
+ * never a tab, wide or bare route. This is wrong only if a real route is ever placed
+ * under `/ui-mock`.
+ */
+export function isUiMockRoute(pathname: string): boolean {
+  const p = normalizePathname(pathname);
+  return p === UI_MOCK_ROOT || p.startsWith(UI_MOCK_ROOT + "/");
 }
 
 /**

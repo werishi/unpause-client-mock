@@ -131,6 +131,9 @@ jobs:
           check "$base$stylesheet" 200 'text/css'
           check "$base/manifest.webmanifest" 200 'application/manifest\+json'
           check "$base/no-such-page/" 404 'text/html'
+          # Design pages must not exist in the public image.
+          check "$base/ui-mock/" 404 'text/html'
+          check "$base/ui-mock/app/x/" 404 'text/html'
 
           # HTML must never be cached: a redeployed image has to be seen immediately.
           if curl -sI "$base/" | tr -d '\r' | grep -qi '^cache-control:'; then

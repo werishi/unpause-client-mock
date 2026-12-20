@@ -1,12 +1,26 @@
 @import "tailwindcss";
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-ui-mock-scheme="light"], [data-ui-mock-scheme="light"] *)) { @slot; }
+  }
+  &:where([data-ui-mock-scheme="dark"], [data-ui-mock-scheme="dark"] *) { @slot; }
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 :root { color-scheme: light dark; }
+:root[data-ui-mock-scheme="dark"] { color-scheme: dark; }
+:root[data-ui-mock-scheme="light"] { color-scheme: light; }
 
 /*
  * Warm dark palette (2026-10-26). Light mode is untouched: these overrides sit
- * inside the same media query that Tailwind 4's default `dark:` variant
- * compiles to, so they only exist while the OS is dark. Every utility reads
+ * under the `dark` variant defined above, the same one every `dark:` utility
+ * compiles to. That variant is the `prefers-color-scheme: dark` media query
+ * unless <html> carries data-ui-mock-scheme="light", or else <html> carries
+ * data-ui-mock-scheme="dark"; with the attribute absent the overrides exist
+ * only while the OS is dark, exactly as before. Only the UI mock theme switch
+ * sets that attribute, and it must sit on <html> itself: the variables are
+ * inherited from :root, so an attribute on a lower element would mix the warm
+ * dark values with light classes. Every utility reads
  * its colour through `var(--color-*)`, so `dark:bg-gray-950`, `text-white`
  * and friends in all components turn warm without a single class changing.
  *
@@ -18,8 +32,8 @@
  * amber are deliberately NOT overridden: crisis/error red and the amber
  * PLACEHOLDER markers must stay distinct from the accent and the surfaces.
  */
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     --color-white: oklch(98.7% 0.005 82);    /* #fcfaf7 */
 
     --color-gray-50: oklch(98.2% 0.004 80);  /* #faf9f6 */
