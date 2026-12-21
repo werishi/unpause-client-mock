@@ -31,6 +31,13 @@ import type { BoundActions } from "./user-actions";
 import type { ShareType } from "@/lib/domain/sharing";
 import { buildInitialState, hydrate, SET_ASIDE_STORAGE_KEY, STORAGE_KEY } from "./store-state";
 import type { UserDataState } from "./store-state";
+import {
+  reportSaveRefused,
+  dismissSaveNotice,
+  getSaveNoticePhase,
+  getServerSaveNoticePhase,
+  subscribeSaveNotice,
+} from "./save-notice-store";
 
 // Re-exported so page importers reach it from the same path as the store hooks.
 // No runtime code added; no circular import — plan-slice does not import from here.
@@ -41,13 +48,19 @@ export type { ActivityOverridePatch } from "./plan-slice";
 /**
  * Writes the full state blob to localStorage. The try/catch is required:
  * storage throws in private-browsing mode, on quota exceeded, and in Vitest
- * environments. The app remains fully functional in memory when writes fail.
+ * environments.
+ *
+ * Returns whether the write worked, so a caller can tell the person that a
+ * change was not saved on this device. It never throws: when it returns false
+ * the app keeps working in memory and the caller's in-memory update still runs.
  */
-function persist(s: UserDataState): void {
+function persist(s: UserDataState): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    return true;
   } catch {
     // Storage unavailable — continue in-memory only.
+    return false;
   }
 }
 
@@ -141,6 +154,7 @@ function getClientBoot(): BootSnapshot {
       skipPersist = true;
     }
   }
+  // Result discarded: the boot write saves nothing the person entered, so its refusal is not reported.
   if (!skipPersist) persist(hydratedState);
 
   bootSnapshot = { state: hydratedState, today: todayVal, setAsideNotice };
@@ -170,6 +184,15 @@ export type UserDataContext =
   setAsideNotice: boolean;
   /** Hides the set-aside notice for the rest of the page load; writes nothing to storage. */
   dismissSetAsideNotice: () => void;
+  /**
+   * True while the "change not saved on this device" notice shows: from the
+   * first refused write of a person's change until dismissed, at most once per
+   * page load. Page-load state only, never in `UserDataState` and never
+   * persisted. Read only by `StorageNotice`.
+   */
+  saveFailedNotice: boolean;
+  /** Hides the save-refused notice for the rest of the page load; writes nothing to storage. */
+  dismissSaveFailedNotice: () => void;
   // Provider functions (not table entries: they return a value, write storage
   // themselves, or are page-load state that must never be saved)
   /** Loads a demo persona; returns the applied state, or null (nothing persisted) for an unknown id. */
@@ -237,6 +260,13 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
   // because `hydrated` becomes true. `state` stays a real useState so every
   // reducer's `setState(prev => ...)` operates on the true latest state.
   const boot = useSyncExternalStore(subscribeNever, getClientBoot, getServerBoot);
+  // Save-refused notice phase. Module-level state, not useState, because
+  // `persist()` runs inside a state updater where setting React state is not allowed.
+  const saveNoticePhase = useSyncExternalStore(
+    subscribeSaveNotice,
+    getSaveNoticePhase,
+    getServerSaveNoticePhase,
+  );
   if (boot !== null && !hydrated) {
     setState(boot.state);
     setToday(boot.today);
@@ -258,7 +288,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
   function update(fn: (prev: UserDataState) => UserDataState): void {
     setState((prev) => {
       const next = fn(prev);
-      persist(next);
+      if (!persist(next)) reportSaveRefused();
       return next;
     });
   }
@@ -415,7 +445,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
       // stay at buildInitialState() defaults and a linked persona loads unlinked.
       ...sharingFromPersona(persona, id, today),
     };
-    persist(next);
+    if (!persist(next)) reportSaveRefused();
     setState(next);
     return next;
   }
@@ -463,6 +493,8 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     today,
     setAsideNotice,
     dismissSetAsideNotice,
+    saveFailedNotice: saveNoticePhase === "shown",
+    dismissSaveFailedNotice: dismissSaveNotice,
     ...state,
     // Deliberately overrides the raw stored partial from the spread: no page may
     // read switches that have not been through resolveSharing.

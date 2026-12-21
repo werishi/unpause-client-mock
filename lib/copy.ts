@@ -465,6 +465,22 @@ export const STORAGE_NOTICE = {
   dismissLabel: "Got it",
 } as const;
 
+/**
+ * Strings for the notice shown once per page load when the browser refuses a
+ * save (see lib/store/save-notice-store.ts). The app keeps working in memory;
+ * only the copy kept on this device may be out of date.
+ */
+export const SAVE_FAILED_NOTICE = {
+  /**
+   * Tone invariant: names no cause, blames no one and says the app still works.
+   * Carries the three facts the ticket needs: not saved, keep going here, may be
+   * gone the next time. Avoids every word in tests/banned-words.ts.
+   */
+  message: "Your latest change wasn't saved on this device. You can keep going here, but changes may not be there the next time you open Unpause.",
+  /** Dismiss button label; dismissing only hides the notice, it retries and deletes nothing. */
+  dismissLabel: "Got it",
+} as const;
+
 /** Strings for the Plan tab and its sub-routes (/plan, /plan/templates, /plan/activity). */
 export const PLAN = {
   /** Shown for a past day when the log has no done entries for that date. */

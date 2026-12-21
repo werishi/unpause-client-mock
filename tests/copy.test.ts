@@ -33,6 +33,7 @@ import {
   IMPRINT,
   INVESTOR,
   STORAGE_NOTICE,
+  SAVE_FAILED_NOTICE,
 } from '../lib/copy'
 import { GATE_STORAGE_KEY } from '../lib/store/gate-store'
 import { SET_ASIDE_STORAGE_KEY, STORAGE_KEY } from '../lib/store/store-state'
@@ -347,6 +348,12 @@ describe("LOGIN, PRIVACY and IMPRINT copy", () => {
     expect(STORAGE_NOTICE.message.length).toBeGreaterThan(0);
     expect(STORAGE_NOTICE.dismissLabel.length).toBeGreaterThan(0);
     expect(STORAGE_NOTICE.message).not.toMatch(/\d/);
+  });
+
+  it("save-failed notice has a non-empty message and dismiss label, and the message has no digit", () => {
+    expect(SAVE_FAILED_NOTICE.message.length).toBeGreaterThan(0);
+    expect(SAVE_FAILED_NOTICE.dismissLabel.length).toBeGreaterThan(0);
+    expect(SAVE_FAILED_NOTICE.message).not.toMatch(/\d/);
   });
 
   it("links only to nilsfeldeisen.de over https", () => {
